@@ -61,6 +61,10 @@ BLOCK_UPDATES = [
     Patch("js/fota/fotaJs_Loader.js",
           "\nfotaLoader.init();\n",
           "\n" + is_feature_on("block-updates") + "||fotaLoader.init();\n"),
+
+    Patch("js/session_manager.js",
+          'window.api.fota&&LazyLoader.load("js/fota_next_agent.js")',
+          "!" + is_feature_on("block-updates") + '&&window.api.fota&&LazyLoader.load("js/fota_next_agent.js")'),
 ]
 
 HARDWARE_BUTTONS = [

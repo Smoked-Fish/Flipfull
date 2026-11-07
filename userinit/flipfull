@@ -642,7 +642,7 @@ cmd_status() {
         sh "$s" status
     done
     echo
-    echo "updaters (block-updates stops update_engine after boot.):"
+    echo "updaters (block-updates blocks the update_engine after boot.):"
     for s in update_engine updater-daemon; do
         echo "  $s: $(getprop init.svc.$s)"
     done
