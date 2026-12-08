@@ -6,8 +6,6 @@ from ..snippets import is_feature_on, script
 BUNDLE = "dist/app.bundle.js"
 REMOTE_BUNDLE = "remote/dist/app.bundle.js"
 BUTTONS_JS = "js/hardware_buttons.js"
-SOUND_JS = "js/sound_manager.js"
-DIALER_JS = "js/dialer_agent.js"
 
 SYSTEM_SCRIPTS = script("js/live_wallpaper.js") + script("js/flipfull_system.js")
 TASKS_SCRIPT = script("js/flipfull_tasks.js")
@@ -61,10 +59,6 @@ BLOCK_UPDATES = [
     Patch("js/fota/fotaJs_Loader.js",
           "\nfotaLoader.init();\n",
           "\n" + is_feature_on("block-updates") + "||fotaLoader.init();\n"),
-
-    Patch("js/session_manager.js",
-          'window.api.fota&&LazyLoader.load("js/fota_next_agent.js")',
-          "!" + is_feature_on("block-updates") + '&&window.api.fota&&LazyLoader.load("js/fota_next_agent.js")'),
 ]
 
 HARDWARE_BUTTONS = [
@@ -117,8 +111,8 @@ NO_BATTERY_FULL = [
     insert_after("js/battery_overlay.js",
                  "    shouldNotifyBatteryFull: function() {\n",
                  "      if (" + is_feature_on("no-battery-full") + ") {\n"
-                 "        return false;\n"
-                 "      }\n"),
+                                                                   "        return false;\n"
+                                                                   "      }\n"),
 ]
 
 OUTER_SCREEN_TIMEOUT = [
@@ -132,61 +126,13 @@ OUTER_SCREEN_TIMEOUT = [
           'this.props.timeout):this.state.timeout))}},{key:"setOffTimeout"'),
 ]
 
-ALERT_VOLUME = [
-    Patch(SOUND_JS,
-          'l.MAX_VOLUME={alarm:11,notification:11,telephony:8,content:11,bt_sco:11}',
-          'l.MAX_VOLUME={alarm:11,notification:11,telephony:8,content:11,bt_sco:11,alerts:11}'),
-    Patch(SOUND_JS,
-          'l.prototype.cachedChannels=["content","notification"]',
-          'l.prototype.cachedChannels=["content","notification",...('
-          + is_feature_on("alert-volume") + '?["alerts"]:[])]'),
-    Patch(SOUND_JS,
-          'l.prototype.currentVolume={alarm:10,notification:10,telephony:10,content:10,bt_sco:10}',
-          'l.prototype.currentVolume={alarm:10,notification:10,telephony:10,content:10,bt_sco:10,...('
-          + is_feature_on("alert-volume") + '?{alerts:10}:{})}'),
-    insert_after(DIALER_JS,
-                 't.prototype._startAlerting=function(e){this._alerting=!0,',
-                 'window.FlipfullVolume&&FlipfullVolume.ringing(!0),'),
-    insert_after(DIALER_JS,
-                 't.prototype._stopAlerting=function(){var e=this._player;this._alerting=!1,',
-                 'window.FlipfullVolume&&FlipfullVolume.ringing(!1),'),
-]
-
-VOLUME_SLIDERS = [
-    Patch(BUNDLE,
-          'Ut(this,"modules",[Nt,Pt,_t,Rt,St,Mt,Dt,Ct])',
-          'Ut(this,"modules",[Nt,Pt,_t,Rt,St,Mt,Dt,...(window.FlipfullVolume?FlipfullVolume.sliders(Dt):[]),Ct])'),
-    Patch(BUNDLE,
-          'notification:"is-volume-type-notification"}',
-          'notification:' + is_feature_on("alert-volume")
-          + '?"ringtones":"is-volume-type-notification",alerts:"Alerts"}'),
-    Patch(BUNDLE,
-          'Ot(this,"updateValue",()=>{let e=soundManager.getChannel(),',
-          'Ot(this,"updateValue",()=>{let e=this.channel(),'),
-    Patch(BUNDLE,
-          'case"Enter":"notification"===soundManager.getChannel()?',
-          'case"Enter":"notification"===this.channel()?'),
-    Patch(BUNDLE,
-          ':"content"===soundManager.getChannel()&&(this.config.value?soundManager.enterSilentMode("content")'
-          ':soundManager.leaveSilentMode("content"))',
-          ':["content","alerts"].includes(this.channel())'
-          '&&(this.config.value?soundManager.enterSilentMode(this.channel())'
-          ':soundManager.leaveSilentMode(this.channel()))'),
-    Patch(BUNDLE,
-          't&&soundManager.changeVolume(t)}getChannelL10n(e=soundManager.getChannel()){',
-          't&&soundManager.changeVolume(t,this.channel())}channel(){return soundManager.getChannel()}'
-          'getChannelL10n(e=this.channel()){'),
-    # the sliders all have the name volume
-    Patch(BUNDLE, 'key:e.name,className:n,tabIndex:"-1"', 'key:e.name+e.title,className:n,tabIndex:"-1"'),
-]
-
 BOOT_LOGO_FILES = '["file:///data/media/boot/initlogo.png","file:///data/local/userinit/media/initlogo.png"]'
 BOOT_LOGO = [
     Patch("js/init_logo_handler.js",
           'InitLogoHandler.init(new LogoLoader(CustomLogoPath.poweron))',
           '(function t(f,d){if(!f.length||!' + is_feature_on("boot-logo") + ')return d();'
-          'let i=new Image;i.onload=()=>{CustomLogoPath.oslogo.image=i.src;d()};'
-          'i.onerror=()=>t(f.slice(1),d);i.src=f[0]})(' + BOOT_LOGO_FILES
+                                                                            'let i=new Image;i.onload=()=>{CustomLogoPath.oslogo.image=i.src;d()};'
+                                                                            'i.onerror=()=>t(f.slice(1),d);i.src=f[0]})(' + BOOT_LOGO_FILES
           + ',()=>InitLogoHandler.init(new LogoLoader(CustomLogoPath.poweron)))'),
 ]
 
@@ -195,9 +141,9 @@ POWER_OFF_ANIMATION = [
     insert_after("js/init_logo_handler.js",
                  'CustomLogoPath.init(function(){',
                  '(function t(f){if(!f.length||!' + is_feature_on("power-off-animation") + ')return;'
-                 'let v=document.createElement("video");v.preload="metadata";'
-                 'v.onloadedmetadata=()=>{CustomLogoPath.poweroff.video=f[0];v.removeAttribute("src");v.load()};'
-                 'v.onerror=()=>t(f.slice(1));v.src=f[0]})(' + POWER_OFF_FILES + ');'),
+                                                                                           'let v=document.createElement("video");v.preload="metadata";'
+                                                                                           'v.onloadedmetadata=()=>{CustomLogoPath.poweroff.video=f[0];v.removeAttribute("src");v.load()};'
+                                                                                           'v.onerror=()=>t(f.slice(1));v.src=f[0]})(' + POWER_OFF_FILES + ');'),
 ]
 
 OVERLAY = Overlay(shows="ui", edits=[
@@ -209,8 +155,6 @@ OVERLAY = Overlay(shows="ui", edits=[
     *APP_SWITCHER,
     *NO_BATTERY_FULL,
     *OUTER_SCREEN_TIMEOUT,
-    *ALERT_VOLUME,
-    *VOLUME_SLIDERS,
     *BOOT_LOGO,
     *POWER_OFF_ANIMATION,
 ])
