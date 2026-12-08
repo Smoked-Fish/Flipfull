@@ -22,6 +22,7 @@
 *.h         text eol=lf
 *.txt       text eol=lf
 *.sha256    text eol=lf
+*.md5       text eol=lf
 .gitattributes text eol=lf
 .gitignore  text eol=lf
 *.bat       text eol=crlf

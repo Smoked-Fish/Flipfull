@@ -9,24 +9,73 @@ overlay_target() { readlink -f "$VROOT/$1" 2>/dev/null; }
 
 overlay_is_app() { [ -n "$PRELOADED" ] && ! has_line "$PRELOADED" "$1"; }
 
-stock_matches() {
-    [ -f "$1/stock.md5" ] || return 0
-    id=$(stat -c '%d:%i:%s:%Y' "$2" 2>/dev/null) || return 1
+stock_sum() {
+    id=$(stat -c '%i:%s:%Y' "$1" 2>/dev/null) || return 1
     sum=
     if [ -f "$STATE/stock-md5" ]; then
         while read -r f fid fsum; do
-            [ "$f" = "$2" ] && [ "$fid" = "$id" ] && sum=$fsum
+            [ "$f" = "$1" ] && [ "$fid" = "$id" ] && sum=$fsum
         done < "$STATE/stock-md5"
     fi
     if [ -z "$sum" ]; then
-        sum=$(md5sum "$2" 2>/dev/null | cut -d' ' -f1)
+        sum=$(md5sum "$1" 2>/dev/null | cut -d' ' -f1)
         [ -n "$sum" ] || return 1
-        mkdir -p "$STATE" && echo "$2 $id $sum" >> "$STATE/stock-md5"
+        mkdir -p "$STATE" && echo "$1 $id $sum" >> "$STATE/stock-md5"
     fi
-    while read -r want; do
-        [ "$want" = "$sum" ] && return 0
-    done < "$1/stock.md5"
-    return 1
+    echo "$sum"
+}
+
+stock_sum_seen() {
+    [ -f "$STATE/stock-md5" ] && awk -v f="$1" '$1 == f { s = $3 } END { if (s) print s; else exit 1 }' "$STATE/stock-md5"
+}
+
+made_for() { [ -n "$2" ] && grep -qxF "$2" "$1/stock.md5" 2>/dev/null; }
+
+stock_matches() {
+    [ -f "$1/stock.md5" ] || return 0
+    made_for "$1" "$(stock_sum "$2")"
+}
+
+# Build once for each version todo: this is stupid but ok for now
+overlay_pick() {
+    for _o in "$USERINIT"/overlays/*; do
+        _name=${_o##*/}
+        _variants=
+        for _v in "$_o"/*/; do
+            [ -f "${_v}application.zip" ] && _variants="$_variants${_v%/} "
+        done
+        set -- $_variants
+        [ $# -gt 0 ] || continue
+        _pick=
+        if [ $# -gt 1 ]; then
+            _dst=$(overlay_target "$_name")
+            _sum=
+            if [ -z "$_dst" ] || [ ! -f "$_dst/application.zip" ]; then
+                :
+            elif same_file "$_o" "$_dst"; then
+                _sum=$(stock_sum_seen "$_dst/application.zip")
+            else
+                _sum=$(stock_sum "$_dst/application.zip")
+            fi
+            for _v; do
+                made_for "$_v" "$_sum" && _pick=$_v
+            done
+
+            if [ -z "$_pick" ]; then
+                for _v; do
+                    same_file "$_v/application.zip" "$_o/application.zip" && _pick=$_v
+                done
+            fi
+        fi
+        eval "_pick=\${_pick:-\${$#}}"
+        for _f in application.zip manifest.webmanifest stock.md5; do
+            if [ ! -f "$_pick/$_f" ]; then
+                rm -f "$_o/$_f"
+            elif ! same_file "$_pick/$_f" "$_o/$_f"; then
+                ln -f "$_pick/$_f" "$_o/$_f" || log "error: couldn't link $_pick/$_f"
+            fi
+        done
+    done
 }
 
 overlay_check() {
@@ -83,12 +132,15 @@ overlay_status() {
 
 overlay_apply() {
     case $1 in
-        post-fs-data) overlay_mount "$2" ;;
+        post-fs-data)
+            overlay_pick
+            overlay_mount "$2" ;;
         ui) overlay_mount "$2" ui ;;
         set)
             overlay_apps "$2"
             overlay_set "$2" ;;
         setup)
+            overlay_pick
             overlay_label
             overlay_apps "$2" "$(changed_in overlays "$3")" ;;
     esac
@@ -170,7 +222,9 @@ overlay_label() {
     for _src in "$USERINIT"/overlays/*; do
         _dst=$(overlay_target "${_src##*/}")
         [ -f "$_src/application.zip" ] && [ -n "$_dst" ] && [ -d "$_dst" ] || continue
-        chmod 0755 "$_src" && chmod 0644 "$_src"/*
+        for _f in "$_src" "$_src"/*; do
+            if [ -d "$_f" ]; then chmod 0755 "$_f"; else chmod 0644 "$_f"; fi
+        done
         _ctx=$(ls -Zd "$_dst" 2>/dev/null | awk '{ print $1 }')
         case $_ctx in u:object_r:*) chcon -R "$_ctx" "$_src" ;; esac
     done

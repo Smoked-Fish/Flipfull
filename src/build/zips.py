@@ -7,7 +7,7 @@ import zipfile
 
 from .edits import BuildError, PatchError, Splice, features_read
 from .features import check_feature_reads
-from .paths import BASE, OVERLAY_SRC, ROOT, USERINIT
+from .paths import BASE, FIRMWARE, OVERLAY_SRC, ROOT, USERINIT
 from .snippets import FEATURES_SCRIPT
 
 ZIP_DATE = (2026, 1, 1, 0, 0, 0)
@@ -22,31 +22,45 @@ def zip_entry(path):
     return info
 
 
+def overlay_bases(name):
+    """(firmware, base dir) for each stock version of the app, oldest first"""
+    bases = [(fw, BASE / fw / name) for fw in FIRMWARE if (BASE / fw / name / "application.zip").is_file()]
+    if not bases:
+        raise BuildError(f"{name}: no stock app in {BASE.relative_to(ROOT)}/<firmware>/{name}/")
+    return bases
+
+
+def stock_md5(base):
+    if (base / "stock.md5").is_file():
+        return (base / "stock.md5").read_text(encoding="utf-8").split()[0]
+    return hashlib.md5((base / "application.zip").read_bytes()).hexdigest()
+
+
 def build_overlay(name, overlay):
     if overlay.shows not in SHOWS:
         raise BuildError(f"{name}: shows is {' or '.join(SHOWS)}, not {overlay.shows}")
-    base = BASE / name
+    bases = overlay_bases(name)
     out = USERINIT / "overlays" / name
     added = overlay_files(name, overlay)
     reads = set().union(*(e.features() for e in overlay.edits),
                         *(features_read(data.decode("utf-8")) for path, data in added.items()
                           if path.endswith((".js", ".html"))))
     check_feature_reads(name, reads)
-    out.mkdir(parents=True, exist_ok=True)
-    zip_out = out / "application.zip"
-    tmp = out / "application.zip.tmp"
-    try:
-        write_overlay_zip(name, overlay, added, bool(reads), base / "application.zip", tmp)
-        tmp.replace(zip_out)
-    finally:
-        tmp.unlink(missing_ok=True)
-
-    if (base / "manifest.webmanifest").exists():
-        shutil.copyfile(base / "manifest.webmanifest", out / "manifest.webmanifest")
-    stock = overlay.stock_md5 or hashlib.md5((base / "application.zip").read_bytes()).hexdigest()
-    (out / "stock.md5").write_text(stock + "\n", encoding="utf-8", newline="\n")
+    shutil.rmtree(out, ignore_errors=True)
+    for fw, base in bases:
+        variant = out / fw
+        variant.mkdir(parents=True)
+        zip_out = variant / "application.zip"
+        try:
+            write_overlay_zip(name, overlay, dict(added), bool(reads), base / "application.zip", zip_out)
+        except BuildError as e:
+            shutil.rmtree(out, ignore_errors=True)
+            raise BuildError(f"{fw}: {e}")
+        if (base / "manifest.webmanifest").exists():
+            shutil.copyfile(base / "manifest.webmanifest", variant / "manifest.webmanifest")
+        (variant / "stock.md5").write_text(stock_md5(base) + "\n", encoding="utf-8", newline="\n")
+        print(f"{name:10} -> {zip_out.relative_to(ROOT)} ({zip_out.stat().st_size} bytes)")
     (out / "shows").write_text(overlay.shows + "\n", encoding="utf-8", newline="\n")
-    print(f"{name:10} -> {zip_out.relative_to(ROOT)} ({zip_out.stat().st_size} bytes)")
 
 
 def removed(overlay, path):
