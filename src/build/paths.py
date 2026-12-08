@@ -8,7 +8,7 @@ USERINIT = ROOT / "userinit"
 OVERLAY_SRC = SRC / "overlays"
 # src/overlays/base/<firmware>/<name>/: the stock apps of each firmware, oldest first
 BASE = OVERLAY_SRC / "base"
-FIRMWARE = ["7AC0"]
+FIRMWARE = ["7AC0", "7AC9"]
 
 # uBO Lite for KaiOS
 UBOL = SRC / "ubol"
