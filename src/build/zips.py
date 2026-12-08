@@ -57,7 +57,10 @@ def build_overlay(name, overlay):
             shutil.rmtree(out, ignore_errors=True)
             raise BuildError(f"{fw}: {e}")
         if (base / "manifest.webmanifest").exists():
-            shutil.copyfile(base / "manifest.webmanifest", variant / "manifest.webmanifest")
+            text = (base / "manifest.webmanifest").read_bytes().decode("utf-8")
+            edits = [e for e in overlay.edits if e.matches("manifest.webmanifest")]
+            (variant / "manifest.webmanifest").write_bytes(
+                apply_edits(name, "manifest.webmanifest", text, edits).encode("utf-8"))
         (variant / "stock.md5").write_text(stock_md5(base) + "\n", encoding="utf-8", newline="\n")
         print(f"{name:10} -> {zip_out.relative_to(ROOT)} ({zip_out.stat().st_size} bytes)")
     (out / "shows").write_text(overlay.shows + "\n", encoding="utf-8", newline="\n")
