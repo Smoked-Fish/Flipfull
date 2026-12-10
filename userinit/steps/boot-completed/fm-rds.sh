@@ -16,7 +16,7 @@ GATE=$((0x2645616))      # EnableRDS's "beq" when the chip hasn't said there's R
 OVER="8 9 10 11 12 13 15 16 21 18 19 20 22 23 24 25 26 27 28 29 30 31"
 
 xul_stock() {
-    _key=$(stat -c '%d:%i:%s:%Y' "$XUL") || return 1
+    _key=$(stat -c '%i:%s:%Y' "$XUL") || return 1
     _sum=
     [ -f "$STATE/fm-rds.md5" ] && read -r _k _sum < "$STATE/fm-rds.md5" && [ "$_k" = "$_key" ] || _sum=
     if [ -z "$_sum" ]; then

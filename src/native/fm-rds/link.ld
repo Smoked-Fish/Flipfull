@@ -1,9 +1,3 @@
-/* Addresses in the T440W's /system/b2g/libxul.so (md5 1a68b9251f51eb31e0e7ab36e3451d3e).
- * Linked at libxul's own addresses so the calls between them stay right at any load address. */
-
-/* Hal.cpp's sFMRadioRDSObservers, in .bss */
-rds_observers = 0x5c29f9c;
-
 ASSERT(SIZEOF(.text.ps) <= 0x2644db4 - 0x2644d24, "ps_hook is too big")
 ASSERT(SIZEOF(.text.rt) <= 0x2644eb4 - 0x2644de4, "rt_hook is too big")
 
