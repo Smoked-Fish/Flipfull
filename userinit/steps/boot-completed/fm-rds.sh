@@ -1,13 +1,10 @@
-﻿# edit b2g's libxul in memory, todo might be a dumb way to do it, but it works
+# edit b2g's libxul in memory, todo might be a dumb way to do it, but it works
 # EnableRDS turns RDS on in the chip without waiting for the chip to say a station has RDS, which it can't say until RDS is on
 # the station name and radio text callbacks hand the text to Gecko's RDS parser
 
 XUL=/system/b2g/libxul.so
-XUL_MD5=1a68b9251f51eb31e0e7ab36e3451d3e
-HOOKS=$USERINIT/etc/fm-rds
 
-# addresses in libxul (src/native/fmrds/link.ld)
-TABLE=$((0x5bdd040))     # fm_callbacks, 4 bytes an entry
+# addresses in libxul (src/native/fm-rds/link.ld), only fm_callbacks moved in 7AC9
 SCAN_NEXT=$((0x2644ccd)) # fm_scan_next_cb, which only logs: the replaced stubs' callbacks go here
 PS_AT=$((0x2644d24))     # where ps.bin goes, 144 bytes of stubs
 RT_AT=$((0x2644de4))     # where rt.bin goes, 208 bytes of stubs
@@ -15,6 +12,7 @@ GATE=$((0x2645616))      # EnableRDS's "beq" when the chip hasn't said there's R
 # fm_callbacks entries of the stubs that ps.bin and rt.bin go over
 OVER="8 9 10 11 12 13 15 16 21 18 19 20 22 23 24 25 26 27 28 29 30 31"
 
+# sets TABLE (fm_callbacks, 4 bytes an entry) and HOOKS for the libxul it was made for
 xul_stock() {
     _key=$(stat -c '%i:%s:%Y' "$XUL") || return 1
     _sum=
@@ -23,7 +21,11 @@ xul_stock() {
         _sum=$(md5sum "$XUL" | cut -d' ' -f1)
         mkdir -p "$STATE" && echo "$_key $_sum" > "$STATE/fm-rds.md5"
     fi
-    [ "$_sum" = "$XUL_MD5" ]
+    case $_sum in
+        1a68b9251f51eb31e0e7ab36e3451d3e) TABLE=$((0x5bdd040)) HOOKS=$USERINIT/etc/fm-rds/7AC0 ;;
+        fa2fdc0b295a330591da6a315df1ec28) TABLE=$((0x5bdd0c0)) HOOKS=$USERINIT/etc/fm-rds/7AC9 ;;
+        *) return 1 ;;
+    esac
 }
 
 mem_read() { dd if="/proc/$PID/mem" bs=2 skip=$(( ($1 >> 1) & 0x7fffffff )) count=$(($2 / 2)) 2>/dev/null | od -An -tx1 | tr -d ' \n'; }

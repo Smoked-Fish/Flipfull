@@ -19,6 +19,7 @@
         ['size', 'Text size', [['m', 'Medium'], ['s', 'Small'], ['l', 'Large']]],
         ['density', 'Spacing', [['normal', 'Normal'], ['compact', 'Tight'], ['roomy', 'Roomy']]],
         ['rds', 'RDS text', [['show', 'Show'], ['hide', 'Hide']]],
+        ['rtwrap', 'Long RDS text', [['wrap', 'Wrap'], ['scroll', 'Scroll']]],
         ['details', 'Genre and call letters', [['show', 'Show'], ['hide', 'Hide']]]
     ];
     var STATUSBAR = {light: 'rgb(255, 255, 255)', dark: '#101214'};
@@ -255,7 +256,25 @@
             }
         }
         els.ps.textContent = [name].concat(details).filter(Boolean).join(' · ');
-        els.rt.textContent = here ? live.rt : '';
+        setRT(here ? live.rt : '');
+    }
+
+    // scroll mode slides the text back and forth when it doesn't fit
+    function setRT(text) {
+        var mode = values.rds + ' ' + values.rtwrap + ' ' + values.size;
+        if (els.rt.firstChild && els.rt.firstChild.textContent === text && els.rt.dataset.mode === mode) {
+            return;
+        }
+        els.rt.dataset.mode = mode;
+        var span = el('span', '', text);
+        els.rt.textContent = '';
+        els.rt.appendChild(span);
+        var over = values.rtwrap === 'scroll' ? span.offsetWidth - els.rt.clientWidth : 0;
+        els.rt.classList.toggle('ff-scroll', over > 0);
+        if (over > 0) {
+            span.style.setProperty('--ff-rt-shift', -over + 'px');
+            span.style.animationDuration = (3 + over / 25).toFixed(1) + 's';
+        }
     }
 
     // enableRDS fails until fm-rds.sh has patched b2g, which might happen after the radio starts, so it's retried

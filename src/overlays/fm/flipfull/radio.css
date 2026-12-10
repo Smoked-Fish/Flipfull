@@ -96,6 +96,26 @@ html.ff[data-rds="show"] #favorite-star-icon { bottom: calc(var(--frequencybar-h
 
 #ff-ps { font-size: 1.5rem; font-weight: 600; }
 #ff-rt { font-size: 1.3rem; }
+#ff-rt > span { display: inline-block; white-space: nowrap; }
+
+html.ff[data-rds="show"][data-rtwrap="wrap"] body.theme-media { --frequencybar-height: 14.8rem; }
+html.ff[data-rtwrap="wrap"] #ff-rt {
+  height: auto;
+  max-height: 3.4rem;
+  line-height: 1.7rem;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+html.ff[data-rtwrap="wrap"] #ff-rt > span { display: inline; white-space: normal; }
+
+#ff-rt.ff-scroll { text-overflow: clip; text-align: left; }
+#ff-rt.ff-scroll > span { animation: ff-rt-scroll linear infinite alternate; }
+@keyframes ff-rt-scroll {
+  0%, 15% { transform: translateX(0); }
+  85%, 100% { transform: translateX(var(--ff-rt-shift)); }
+}
 
 .ff-look {
   position: fixed;
