@@ -7,7 +7,7 @@ define(function(require) {
     const ENABLED = 'flipfull.sidemenu.enabled';
     const HIDDEN = 'flipfull.sidemenu.hidden';
     const APPS = 'flipfull.sidemenu.apps';
-    const DEFAULT_PLACES = 4;
+    const DEFAULT_PLACES = 5;
 
     let enabled = null;
     let hidden = null;

@@ -1,4 +1,4 @@
-from . import callscreen, camera, keyboard, launcher, music, settings, shared, sms, system, video, wallpaper
+from . import callscreen, camera, fm, keyboard, launcher, music, settings, shared, sms, system, video, wallpaper
 
 OVERLAYS = {
     "launcher": launcher.OVERLAY,
@@ -12,4 +12,5 @@ OVERLAYS = {
     "music": music.OVERLAY,
     "video": video.OVERLAY,
     "keyboard": keyboard.OVERLAY,
+    "fm": fm.OVERLAY,
 }

@@ -376,8 +376,9 @@ def release_file(rel, data):
     try:
         if parts[-1] == "application.zip" and parts[0] == "apps":
             return app_zip(data, what=rel)
-        if parts[-1] == "application.zip" and parts[0] == "overlays":
-            return app_zip(data, BASE / parts[1] / "application.zip", what=rel)
+        if parts[-1] == "application.zip" and parts[0] == "overlays" and len(parts) == 4:
+            # overlays/<name>/<firmware>/application.zip
+            return app_zip(data, BASE / parts[2] / parts[1] / "application.zip", what=rel)
         kind = text_kind(rel, data)
         if not kind:
             return data

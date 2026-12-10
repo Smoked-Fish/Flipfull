@@ -55,7 +55,9 @@ def side_menu_places_css(total):
 NO_SIDE_MENU_CLASS = "flipfull-no-side-menu"
 HIDDEN_SIDE_MENU_CLASS = "flipfull-hidden-side-menu"
 SIDE_MENU_SAVED = "flipfullSideMenu"
-# Flip 3: the side menu shows only while open, and the home screen dims and moves further aside for it
+SMOOTH_SIDE_MENU_CLASS = "flipfull-smooth-side-menu"
+SIDE_MENU_ENTRY = "flipfull.sidemenu.entry"
+SIDE_MENU_DEFAULT_PLACES = 5
 HIDDEN_SIDE_MENU_CSS = (
     f".{HIDDEN_SIDE_MENU_CLASS} .Sidemenu{{opacity:0}}"
     f".{HIDDEN_SIDE_MENU_CLASS} .panel-sidemenu--opened .Sidemenu{{opacity:1}}"
@@ -76,7 +78,8 @@ SIDE_MENU = [
         'n.flipfullOn&&n.flipfullApps.forEach(function(u,t){'
         'var e="default"===u?n.flipfullDefault(t):u?(0,L.findItemByProps)(AppStore.apps,{manifestUrl:u}):null;'
         'e&&f.indexOf(e)<0&&f.push(e)});'
-        'f.forEach(function(e){e.isInSidemenu=!1}),n.setState({items:f}),n.entryIndex=0,'
+        'var x=n.flipfullEntry?f.findIndex(function(e){return e.manifestUrl===n.flipfullEntry}):-1;'
+        'f.forEach(function(e){e.isInSidemenu=!1}),n.setState({items:f}),n.entryIndex=x<0?Math.floor(f.length/2):x,'
         'n.isActive&&(0===f.length?n.exit():n.focusItem(Math.min(n.state.currentIndex,f.length-1)));return}'),
     Patch(BUNDLE,
           'emitter.on("getForceSettingsEnd",n.getForceSettingsEnd),n}',
@@ -88,20 +91,47 @@ SIDE_MENU = [
           'return i||I.secondCarouselApps[t]&&(0,L.findItemByProps)(AppStore.apps,I.secondCarouselApps[t])},'
           'n.flipfullLook=function(){var l=n.flipfullOn?n.flipfullHidden?"hidden":"":"off";'
           + side_menu_look("l") + f';try{{localStorage.setItem("{SIDE_MENU_SAVED}",l)}}catch(e){{}}}},'
+          'n.flipfullEntryOption=function(){var i=n.state.items[n.state.currentIndex],u=i&&i.manifestUrl||"",'
+          's=!!u&&u===n.flipfullEntry;return{label:s?"Stop opening here":"Open here first",callback:function(){'
+          f'n.focusItem(n.state.currentIndex),SettingsObserver.setValue([{{name:"{SIDE_MENU_ENTRY}",value:s?"":u}}])}}}}}},'
           '[["flipfull.sidemenu.enabled",function(v){n.flipfullOn=!1!==v,n.flipfullLook()}],'
           '["flipfull.sidemenu.hidden",function(v){n.flipfullHidden=!0===v,n.flipfullLook()}],'
+          f'["{SIDE_MENU_ENTRY}",function(v){{n.flipfullEntry="string"==typeof v?v:""}}],'
           '["flipfull.sidemenu.apps",function(v){for(var a=[],t=0;t<' + str(SIDE_MENU_PLACES) + ';t++){'
-          'var u=Array.isArray(v)?v[t]:void 0;a.push("string"==typeof u?u:t<4?"default":"")}n.flipfullApps=a}]]'
+          'var u=Array.isArray(v)?v[t]:void 0;a.push("string"==typeof u?u:t<' + str(SIDE_MENU_DEFAULT_PLACES) + '?"default":"")}n.flipfullApps=a}]]'
           '.forEach(function(k){SettingsObserver.observe(k[0],null,function(v){'
           'k[1](v),Array.isArray(AppStore.apps)&&n.generateItems()})})),n}'),
-    prepend(BUNDLE, 'try{' + is_feature_on("side-menu") + '&&'
-                    + side_menu_look(f'localStorage.getItem("{SIDE_MENU_SAVED}")') + '}catch(e){}\n'),
+    # Options on a side menu app: Open here first / Stop opening here, and Uninstall as before
+    Patch(BUNDLE,
+          'n.isCurrentItemUninstallable){var t=[{id:"uninstall",callback:function(){n.focusItem(n.state.currentIndex);'
+          'var e=n.state.items[n.state.currentIndex];(0,U.uninstallApp)(e,e.displayName)}}];'
+          'v.default.request("showOptionMenu",{options:t})}break;',
+          '(n.isCurrentItemUninstallable||n.flipfullOn)){var t=n.flipfullOn?[n.flipfullEntryOption()]:[];'
+          'n.isCurrentItemUninstallable&&t.push({id:"uninstall",callback:function(){n.focusItem(n.state.currentIndex);'
+          'var e=n.state.items[n.state.currentIndex];(0,U.uninstallApp)(e,e.displayName)}});'
+          'v.default.request("showOptionMenu",{options:t})}break;'),
+    Patch(BUNDLE, 'right:this.isCurrentItemUninstallable?"options":""',
+          'right:this.isCurrentItemUninstallable||this.flipfullOn?"options":""'),
+    prepend(BUNDLE, 'try{' + is_feature_on("side-menu") + '&&('
+            + side_menu_look(f'localStorage.getItem("{SIDE_MENU_SAVED}")')
+            + f',document.documentElement.classList.add("{SMOOTH_SIDE_MENU_CLASS}"))}}catch(e){{}}\n'),
+    Patch(BUNDLE, 'key:"start",value:function(){var e=this,t=new Date;this.refresh(),',
+          'key:"start",value:function(){var e=this,t=new Date;'
+          f'document.querySelector(".{SMOOTH_SIDE_MENU_CLASS} .panel-sidemenu--opened")||this.refresh(),'),
+    Patch(BUNDLE, 'key:"exit",value:function(){this.isActive=!1,v.default.request("closeSheet","sidemenu")}',
+          'key:"exit",value:function(){this.isActive=!1,v.default.request("closeSheet","sidemenu"),'
+          'this.flipfullOn&&v.default.request("Clock:forcedRefresh")}'),
+    append(STYLE, f"\n.{SMOOTH_SIDE_MENU_CLASS} .sidemenuItem__icon{{transition-delay:.067s}}"
+                  f".{SMOOTH_SIDE_MENU_CLASS}:not(.{HIDDEN_SIDE_MENU_CLASS}) #main-view{{transition-delay:0s,.067s}}"
+                  f".{SMOOTH_SIDE_MENU_CLASS}:not(.{HIDDEN_SIDE_MENU_CLASS}) "
+                  ".app-workspace.panel-sidemenu--opened #main-view{transition:none}\n"),
     append(STYLE, f"\n.{NO_SIDE_MENU_CLASS} .ClockComponent,"
                   f".{NO_SIDE_MENU_CLASS} #simcard-info{{margin-left:0}}\n" + HIDDEN_SIDE_MENU_CSS),
     # the stock styles place up to 6 icons; 7 and 8 get smaller ones so the column fits
     append(STYLE, "".join(side_menu_places_css(n) for n in range(7, SIDE_MENU_PLACES + 1))),
 ]
 
+# ugly and not very readable, todo fix
 NO_FOLDERS = [
     Patch(BUNDLE,
           'X=X.concat(JSON.parse(i)||(n<=256?[]:r))',
