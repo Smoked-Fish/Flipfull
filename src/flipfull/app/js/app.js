@@ -593,14 +593,13 @@
                     throw new Error(`GitHub answered ${r.status}. Try again later.`);
                 }
                 return r.json();
-            })
-            .then(M.pickUpdate);
+            });
     }
 
     function checkUpdates() {
         work('Checking…', () => Promise.all([latestRelease(), run('update', 'status')]).then(([rel, text]) => {
-            release = rel;
             update = M.parseUpdate(text);
+            release = M.pickUpdate(rel, update.firmware);
             show('update');
             if (update.status === 'running') {
                 pollUpdate();

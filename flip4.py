@@ -19,6 +19,7 @@
     python flip4.py uninstall [--reboot] remove everything; the phone boots stock
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -136,6 +137,7 @@ def cmd_install(args):
         cmd_build(argparse.Namespace(targets=[]))
     files = local_files()
     check_line_endings(files)
+    files = phone_firmware_files(files)
 
     out = sh(f"cd {UI} 2>/dev/null && md5sum " + " ".join(f"'{f}'" for f in files) + " 2>/dev/null",
              check=False)
@@ -165,6 +167,15 @@ def cmd_install(args):
     if client:
         import_google_client(client)
     finish(args, "installed", needs_restart=ui_waits())
+
+
+def phone_firmware_files(files):
+    sys.path.insert(0, str(ROOT / "src"))
+    from build.paths import FIRMWARE
+    fw = sh("getprop persist.gonk.build.number", check=False)
+    if fw not in FIRMWARE:
+        return files
+    return [f for f in files if not other_firmware(f, fw, FIRMWARE)]
 
 
 def cmd_release(args):
@@ -199,8 +210,14 @@ def cmd_release(args):
         z.writestr(zi, data)
 
     update = dest / f"{name}-update.zip"
+    fw_files = {fw: [f for f in files if not other_firmware(f, fw, build.paths.FIRMWARE)]
+                for fw in build.paths.FIRMWARE}
+    fw_updates = {fw: dest / f"{name}-update-{fw}.zip" for fw in fw_files}
     try:
-        with zipfile.ZipFile(out, "w") as z, zipfile.ZipFile(update, "w") as u:
+        with contextlib.ExitStack() as stack:
+            z = stack.enter_context(zipfile.ZipFile(out, "w"))
+            u = stack.enter_context(zipfile.ZipFile(update, "w"))
+            fz = {fw: stack.enter_context(zipfile.ZipFile(p, "w")) for fw, p in fw_updates.items()}
             for f in files:
                 data = (LOCAL / f).read_bytes()
                 if f == "features.ini":
@@ -208,21 +225,33 @@ def cmd_release(args):
                 data = shrink(f, data)
                 add(z, data, f"flipfull/{f}")
                 add(u, data, f"flipfull/{f}")
+                for fw, zf in fz.items():
+                    if f in fw_files[fw]:
+                        add(zf, data, f"flipfull/{f}")
             for zf in (z, u):
                 add(zf, files_list(files).encode(), "flipfull/.files")
+            for fw, zf in fz.items():
+                add(zf, files_list(fw_files[fw]).encode(), "flipfull/.files")
             add(z, shrink("install.sh", (release / "install.sh").read_bytes()), "install.sh", 0o755)
             add(z, shrink("install.bat", (release / "install.bat").read_bytes()), "install.bat")
             add(z, (release / "README.txt").read_bytes(), "README.txt")
     except minify.MinifyError as e:
-        out.unlink(missing_ok=True)
-        update.unlink(missing_ok=True)
+        for p in (out, update, *fw_updates.values()):
+            p.unlink(missing_ok=True)
         sys.exit(f"release: {e}")
     if not args.no_minify:
         print(f"release    {shrunk[0]} files without comments / minified, {shrunk[1] / 1e3:.0f} KB smaller")
     print(f"{out} ({out.stat().st_size / 1e6:.1f} MB): unzip it, then run install.bat (Windows) "
           "or install.sh with the phone connected")
     print(f"{update} ({update.stat().st_size / 1e6:.1f} MB): what the phone downloads to update; "
-          "attach both to the GitHub release")
+          "attach it to the GitHub release")
+    for fw, p in fw_updates.items():
+        print(f"{p} ({p.stat().st_size / 1e6:.1f} MB): the update for {fw} phones; attach it too")
+
+
+def other_firmware(f, fw, firmware):
+    parts = f.split("/")
+    return len(parts) > 3 and parts[0] == "overlays" and parts[2] in firmware and parts[2] != fw
 
 
 def cmd_install_app(args):

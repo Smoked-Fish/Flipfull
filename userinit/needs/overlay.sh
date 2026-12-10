@@ -45,7 +45,10 @@ overlay_pick() {
             [ -f "${_v}application.zip" ] && _variants="$_variants${_v%/} "
         done
         set -- $_variants
-        [ $# -gt 0 ] || continue
+        if [ $# -eq 0 ]; then
+            rm -f "$_o/application.zip" "$_o/manifest.webmanifest" "$_o/stock.md5"
+            continue
+        fi
         _pick=
         if [ $# -gt 1 ]; then
             _dst=$(overlay_target "$_name")

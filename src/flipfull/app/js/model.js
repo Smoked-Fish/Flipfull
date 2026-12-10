@@ -162,8 +162,10 @@
     return 0;
   }
 
-  function pickUpdate(release) {
-    const asset = (release.assets || []).find((a) => /^flipfull-.+-update\.zip$/.test(a.name));
+  function pickUpdate(release, firmware) {
+    const assets = release.assets || [];
+    const asset = (firmware && assets.find((a) => a.name.endsWith(`-update-${firmware}.zip`))) ||
+      assets.find((a) => /^flipfull-.+-update\.zip$/.test(a.name));
     if (!asset) {
       throw new Error(`Release ${release.tag_name} has no flipfull-…-update.zip. Update from a computer instead.`);
     }
@@ -182,12 +184,13 @@
   }
 
   function parseUpdate(text) {
-    const out = { status: 'none', detail: '', bytes: 0, log: [] };
+    const out = { status: 'none', detail: '', bytes: 0, firmware: '', log: [] };
     text.split('\n').forEach((line) => {
       const f = line.replace(/\r$/, '').split('\t');
       switch (f[0]) {
         case 'update': out.status = f[1]; out.detail = f.slice(2).join('\t'); break;
         case 'bytes': out.bytes = Number(f[1]) || 0; break;
+        case 'firmware': out.firmware = f[1] || ''; break;
         case 'log': out.log.push(f.slice(1).join('\t')); break;
       }
     });

@@ -477,7 +477,11 @@ sync_from() {
     mkdir -p "$STATE" "$CONFIG" || die "can't write $USERINIT"
     rm -f "$USERINIT/uninstall"
     : > "$STATE/changed"
-    grep -v '^#' "$src/.files" > "$STATE/.files.new"
+    grep -v '^#' "$src/.files" | awk -v fw="$(getprop persist.gonk.build.number)" '
+        { l[NR] = $0; if (fw != "" && index($0, "overlays/") == 1 && split($0, p, "/") > 3 && p[3] == fw) has = 1 }
+        END { for (i = 1; i <= NR; i++) {
+            if (has && split(l[i], p, "/") > 3 && p[1] == "overlays" && p[3] != fw) continue
+            print l[i] } }' > "$STATE/.files.new"
     [ -s "$STATE/.files.new" ] || die "$src/.files lists no files"
     while read -r f; do
         [ -z "$f" ] || [ -f "$src/$f" ] || [ -f "$USERINIT/$f" ] ||
@@ -496,9 +500,9 @@ sync_from() {
         rm -f "$USERINIT/$f" && echo "removed $f (no longer in Flipfull)"
         (cd "$USERINIT" && rmdir -p "$(dirname "$f")" 2>/dev/null)
     done
+    { grep '^#' "$src/.files"; cat "$STATE/.files.new"; } > "$MANIFEST"
+    echo "$(wc -l < "$STATE/changed") of $(wc -l < "$STATE/.files.new") files changed"
     rm -f "$STATE/.files.new"
-    cp "$src/.files" "$MANIFEST"
-    echo "$(wc -l < "$STATE/changed") of $(grep -vc '^#' "$src/.files") files changed"
 }
 
 cmd_setup() {
@@ -577,12 +581,13 @@ cmd_update() {
                 rest=${rest#* }
             fi
             printf 'update\t%s\t%s\n' "$word" "$rest"
+            printf 'firmware\t%s\n' "$(getprop persist.gonk.build.number)"
             [ -f "$UPDATE_DIR/update.zip" ] && printf 'bytes\t%s\n' "$(stat -c %s "$UPDATE_DIR/update.zip")"
             tail -n 12 "$STATE/update.log" 2>/dev/null | awk '{ print "log\t" $0 }' ;;
         start)
             [ $# -eq 4 ] || die "usage: flipfull update start TAG ASSET SHA256"
             case $2 in ''|*[!A-Za-z0-9._-]*) die "not a release tag: $2" ;; esac
-            case $3 in flipfull-*-update.zip) ;; *) die "not a Flipfull update: $3" ;; esac
+            case $3 in flipfull-*-update.zip|flipfull-*-update-*.zip) ;; *) die "not a Flipfull update: $3" ;; esac
             case $3 in *[!A-Za-z0-9._-]*) die "not a Flipfull update: $3" ;; esac
             echo "$4" | grep -qx '[0-9a-f]\{64\}' || die "not a sha256: $4"
             read -r word pid rest 2>/dev/null < "$STATE/update"
