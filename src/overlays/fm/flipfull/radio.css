@@ -43,6 +43,8 @@ html.ff #frequency.focus,
 html.ff div#frequency-list-container > div.focus,
 html.ff .current { color: var(--ff-accent-fg); }
 
+html.ff .fm-softkey-menu { height: calc(100% - var(--softkeybar-height)); }
+
 html.ff[data-theme="dark"] #frequency-bar,
 html.ff[data-theme="dark"] #frequency-bar.dim { background-color: var(--ff-bg); }
 html.ff[data-theme="dark"] #frequency { background-image: none; }
@@ -70,7 +72,6 @@ html.ff[data-rds="show"] body.theme-media { --frequencybar-height: 13.4rem; }
 html.ff[data-rds="show"] #ff-rds {
   display: block;
   position: absolute;
-  z-index: 1;
   top: 8.8rem;
   left: 1rem;
   right: 1rem;

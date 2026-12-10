@@ -411,8 +411,10 @@
         };
     }
 
+    var PASS_KEYS = ['EndCall', 'AudioVolumeUp', 'AudioVolumeDown', 'AudioVolumeMute', 'VolumeUp', 'VolumeDown'];
+
     function onKey(e) {
-        if (e.key === 'EndCall') {
+        if (PASS_KEYS.indexOf(e.key) !== -1) {
             return;
         }
         if (page) {
