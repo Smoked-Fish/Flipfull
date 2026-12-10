@@ -31,7 +31,6 @@
   text-align: center; line-height: 3rem; font-size: 2.2rem; }
 #flipfull-tasks .icon { position: absolute; top: 1rem; left: calc(50% - 2rem); width: 4rem; height: 4rem;
   background: center / cover no-repeat; }
- /* #flipfull-tasks .card:not(.current) .icon { visibility: hidden; } */
 #flipfull-tasks footer { position: absolute; bottom: 0; left: 0; right: 0; display: flex; height: 3rem;
   line-height: 3rem; padding: 0 0.6rem; background: #1e1e26; font-size: 1.4rem; font-weight: 600; }
 #flipfull-tasks footer span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -89,11 +88,8 @@
         cards.forEach(({ el }, i) => {
             const offset = i - position;
             el.classList.toggle('current', offset === 0);
-            if (TRANSFORM_SPEED == 0) {
-                el.style.visibility = Math.abs(offset) > 1 ? 'hidden' : '';
-            } else {
-                el.style.visibility = Math.abs(offset) > 2 ? 'hidden' : '';
-            }
+            // with a transition the neighbors' neighbors stay visible so they slide in
+            el.style.visibility = Math.abs(offset) > (transition ? 2 : 1) ? 'hidden' : '';
             el.style.transform = `translateX(${offset * 115}%)`;
         });
     }
@@ -122,7 +118,7 @@
         }
         cards.forEach(({ el }) => deck.appendChild(el));
         // start on the app before this one, like alt-tab
-            position = cards.length > 1 && cards[0].app === Service.currentApp ? 1 : 0;
+        position = cards.length > 1 && cards[0].app === Service.currentApp ? 1 : 0;
         place();
         drawShots();
         view.classList.add('active');

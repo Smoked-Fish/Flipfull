@@ -1,0 +1,36 @@
+<element name="app_switcher" extends="section">
+  <template>
+
+    <gaia-header data-href="#home_screen">
+      <h1 slot="text">App Switcher</h1>
+    </gaia-header>
+
+    <div>
+      <ul role="menu">
+        <li role="menuitem">
+          <span>Button</span>
+          <div class="button icon icon-dialog">
+            <select data-name="flipfull.tasks.key">
+              <option value="favoritecontacts">Favorite contacts</option>
+              <option value="qdcall">Quick access</option>
+            </select>
+          </div>
+        </li>
+        <li role="menuitem">
+          <span>Selection transition speed</span>
+          <div class="button icon icon-dialog">
+            <select data-name="flipfull.tasks.speed">
+              <option value="0">Off</option>
+              <option value="0.05">0.05s</option>
+              <option value="0.1">0.1s</option>
+              <option value="0.2">0.2s</option>
+            </select>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <panel data-path="panels/app_switcher/panel"></panel>
+
+  </template>
+</element>
