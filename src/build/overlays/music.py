@@ -137,6 +137,7 @@ NOW_PLAYING = [
 ]
 
 OVERLAY = Overlay(
+    overwrite=True,
     edits=[
         *NO_ADS,
         *NOW_PLAYING,

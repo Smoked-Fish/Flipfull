@@ -50,7 +50,10 @@ overlay_pick() {
             continue
         fi
         _pick=
-        if [ $# -gt 1 ]; then
+        if [ -e "$_o/overwrite" ]; then
+            FIRMWARE=${FIRMWARE:-$(getprop persist.gonk.build.number)}
+            [ -f "$_o/$FIRMWARE/application.zip" ] && _pick=$_o/$FIRMWARE
+        elif [ $# -gt 1 ]; then
             _dst=$(overlay_target "$_name")
             _sum=
             if [ -z "$_dst" ] || [ ! -f "$_dst/application.zip" ]; then
@@ -110,7 +113,7 @@ overlay_check() {
             HOW="something else is mounted over the phone's $1 app"
             return 1 ;;
     esac
-    if stock_matches "$_csrc" "$_cdst/application.zip"; then
+    if [ -e "$_csrc/overwrite" ] || stock_matches "$_csrc" "$_cdst/application.zip"; then
         HOW=mount
         return 0
     fi

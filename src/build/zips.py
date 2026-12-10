@@ -65,6 +65,8 @@ def build_overlay(name, overlay):
         (variant / "stock.md5").write_text(stock_md5(base) + "\n", encoding="utf-8", newline="\n")
         print(f"{name:10} -> {zip_out.relative_to(ROOT)} ({zip_out.stat().st_size} bytes)")
     (out / "shows").write_text(overlay.shows + "\n", encoding="utf-8", newline="\n")
+    if overlay.overwrite:
+        (out / "overwrite").write_bytes(b"")
 
 
 def removed(overlay, path):

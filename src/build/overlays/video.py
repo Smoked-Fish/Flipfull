@@ -84,6 +84,7 @@ NO_YOUTUBE = [
 
 OVERLAY = Overlay(
     shows="restart",
+    overwrite=True,
     edits=[
         *NO_ADS,
         *NO_YOUTUBE,

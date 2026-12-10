@@ -122,6 +122,7 @@ class Overlay:
     edits      made to the matching stock files
     remove     stock files left out of the zip, or globs
     shows      when a change to a feature shows: reopen (the app), restart (flipfull restarts it) or ui (a UI restart)
+    overwrite  don't bother matching, just overwrite it
 
     The files in src/overlays/<name>/ go into the zip, except Splice sources, and the index pages
     load features.js when the overlay reads any feature.
@@ -129,6 +130,7 @@ class Overlay:
     edits: list[Edit] = field(default_factory=list)
     remove: list[str] = field(default_factory=list)
     shows: str = "reopen"
+    overwrite: bool = False
 
 
 def replace_exact(text, old, new, what, count=1):
