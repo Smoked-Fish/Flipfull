@@ -89,7 +89,7 @@
             const offset = i - position;
             el.classList.toggle('current', offset === 0);
             // with a transition the neighbors' neighbors stay visible so they slide in
-            el.style.visibility = Math.abs(offset) > (transition ? 2 : 1) ? 'hidden' : '';
+            el.style.visibility = Math.abs(offset) > (Number(TRANSFORM_SPEED) > 0 ? 2 : 1) ? 'hidden' : '';
             el.style.transform = `translateX(${offset * 115}%)`;
         });
     }

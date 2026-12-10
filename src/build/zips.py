@@ -46,6 +46,7 @@ def build_overlay(name, overlay):
                         *(features_read(data.decode("utf-8")) for path, data in added.items()
                           if path.endswith((".js", ".html"))))
     check_feature_reads(name, reads)
+    check_removed(name, overlay, bases)
     shutil.rmtree(out, ignore_errors=True)
     for fw, base in bases:
         variant = out / fw
@@ -108,11 +109,18 @@ def overlay_files(name, overlay):
             for p in sorted(files_dir.rglob("*")) if p.is_file() and p.resolve() not in splices}
 
 
-def check_paths(name, overlay, names):
-    """Every file the overlay removes or edits is in the stock zip"""
+def check_removed(name, overlay, bases):
+    names = set()
+    for fw, base in bases:
+        with zipfile.ZipFile(base / "application.zip") as z:
+            names.update(z.namelist())
     missing = [r for r in overlay.remove if not any(fnmatch.fnmatchcase(n, r) for n in names)]
     if missing:
-        raise BuildError(f"{name}: files to remove not in the base zip: {missing}")
+        raise BuildError(f"{name}: files to remove not in any base zip: {missing}")
+
+
+def check_paths(name, overlay, names):
+    """Every file the overlay edits is in the stock zip"""
     kept = [n for n in names if not removed(overlay, n)]
     unmatched = sorted({e.path for e in overlay.edits if not any(e.matches(n) for n in kept)})
     if unmatched:

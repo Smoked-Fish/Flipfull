@@ -10,6 +10,9 @@ AD_STATES = '{NOT_INITIALIZED:"NOT_INITIALIZED",ERROR:"ERROR",LOADING:"LOADING",
 
 @no_ads
 def music_bind(text):
+    # 7AC9 ships bind.js unminified
+    if "var BannerAd = {" in text:
+        return music_bind_source(text)
     text = cut(text, "BannerAd={", "BannerAd", then=",")
     text = cut(text, "var RadioAd={", "RadioAd", then=";")
     text = cut(text, "function showFullscreenAd(){", "showFullscreenAd")
@@ -32,23 +35,65 @@ def music_bind(text):
                          "radio list clean-up")
     text = replace_exact(text, "removeNodewithoutBanner", "removeAllNodes", "clean-up name", count=2)
     text = replace_exact(text, ",showFullscreenAd())", ")", "fullscreen ad at start")
-    # without the SDK the app thinks it's the list-only version; make it the full one
+    # without the SDK the app thinks it's the list-only version, make it the full one
     text = remove_exact(text, '"function"==typeof getKaiAd&&', "full version (list back key)")
     text = remove_exact(text, '"function"!=typeof getKaiAd||', "full version (start)")
     return text
 
 
+def music_bind_source(text):
+    text = cut(text, "var BannerAd = {", "BannerAd", then=";")
+    text = cut(text, "var RadioAd = {", "RadioAd", then=";")
+    text = cut(text, "function showFullscreenAd() {", "showFullscreenAd")
+    text = cut(text, "const BANNER_AD_STATES = {", "banner states", then=";")
+    text = cut(text, "const RADIO_AD_STATES = {", "radio ad states", then=";")
+    text = remove_exact(text, "if (Number(window.localStorage.getItem('musicCount')) > 0 &&\n"
+                        "        !BannerAd.initialized) {\n"
+                        "      BannerAd.init();\n"
+                        "    }\n", "banner start", count=2)
+    text = remove_if_block(text, "            if (!RadioAd.initialized) {", "radio ad start")
+    text = replace_exact(text,
+                         "    if (this.anchor.lastChild) {\n"
+                         "      while (!BannerAd.isBannerAdNode(this.anchor.lastChild)) {\n"
+                         "        this.anchor.removeChild(this.anchor.lastChild);\n"
+                         "      } \n"
+                         "    }\n",
+                         "    while (this.anchor.lastChild) {\n"
+                         "      this.anchor.removeChild(this.anchor.lastChild);\n"
+                         "    }\n",
+                         "song list clean-up")
+    text = replace_exact(text,
+                         "      if (!RadioAd.isBannerAdNode(this.anchor.lastChild)) {\n"
+                         "        this.anchor.removeChild(this.anchor.lastChild);\n"
+                         "      } else {\n"
+                         "        return;\n"
+                         "      }\n",
+                         "      this.anchor.removeChild(this.anchor.lastChild);\n",
+                         "radio list clean-up")
+    text = replace_exact(text, "removeNodewithoutBanner", "removeAllNodes", "clean-up name", count=2)
+    text = remove_exact(text, "\n  showFullscreenAd();\n", "fullscreen ad at start")
+    # without the SDK the app thinks it's the list-only version, make it the full one
+    text = replace_exact(text, "} else if (typeof getKaiAd === 'function') {", "} else {",
+                         "full version (list back key)")
+    text = remove_exact(text, "typeof getKaiAd !== 'function' || ", "full version (start)")
+    text = remove_exact(text, "/* exported BannerAd */\n/* global getKaiAd, setElClassesByCond, SoftKeyStore */\n",
+                        "banner lint comments")
+    return replace_exact(text, "/* global musicdb, App, BannerAd,", "/* global musicdb, App,", "list lint comment")
+
+
 @no_ads
 def music_app(text):
-    text = remove_exact(text, "    let isShowFullscreenAds = false;\n", "fullscreen ad flag")
+    # 7AC0 indents music.js by 4, 7AC9 by 2
+    u = "    " if "\n    let isShowFullscreenAds" in text else "  "
+    text = remove_exact(text, f"{u}let isShowFullscreenAds = false;\n", "fullscreen ad flag")
     text = remove_exact(text,
-                        "            if (!isShowFullscreenAds) {\n"
-                        "                showFullscreenAd();\n"
-                        "            }\n",
+                        f"{u * 3}if (!isShowFullscreenAds) {{\n"
+                        f"{u * 4}showFullscreenAd();\n"
+                        f"{u * 3}}}\n",
                         "fullscreen ad on return")
     text = replace_exact(text, "typeof getKaiAd === 'function' && e.key !== 'EndCall'",
                          "e.key !== 'EndCall'", "full version (overlay back key)")
-    text = remove_if_block(text, "        if (typeof getKaiAd !== 'function' && document.hidden",
+    text = remove_if_block(text, f"{u * 2}if (typeof getKaiAd !== 'function' && document.hidden",
                            "list-only version block")
     return text
 
