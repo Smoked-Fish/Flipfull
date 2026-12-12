@@ -29,7 +29,7 @@ struct Allowed {
     chars: fn(u8) -> bool,
 }
 
-const SCRIPTS: [Allowed; 2] = [
+const SCRIPTS: [Allowed; 3] = [
     Allowed {
         name: "flipfull",
         file: "flipfull",
@@ -43,6 +43,13 @@ const SCRIPTS: [Allowed; 2] = [
         name: "store",
         file: "store.sh",
         verbs: &["stage", "stage-file", "install", "install-pwa", "uninstall", "installed"],
+        chars: |c| c.is_ascii_alphanumeric() || b"._~:/?#@!$&+,;=%-".contains(&c),
+    },
+
+    Allowed {
+        name: "self-update",
+        file: "self-update.sh",
+        verbs: &["stage-file", "install", "installed"],
         chars: |c| c.is_ascii_alphanumeric() || b"._~:/?#@!$&+,;=%-".contains(&c),
     },
 ];

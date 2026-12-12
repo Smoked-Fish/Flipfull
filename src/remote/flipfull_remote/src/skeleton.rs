@@ -25,15 +25,20 @@ impl std::fmt::Display for Failed {
     }
 }
 
-pub fn admit(service: &str, who: &str) -> Result<&'static str, String> {
-    let list = services_ini::value(service, "admits").unwrap_or("");
+pub const ANY: &str = "*";
+
+pub fn admit(service: &str, who: &str) -> Result<String, String> {
+    admit_in(services_ini::value(service, "admits").unwrap_or(""), service, who, feature_on)
+}
+
+fn admit_in(list: &str, service: &str, who: &str, on: impl Fn(&str) -> bool) -> Result<String, String> {
     let admits: Vec<(&str, &str)> =
         list.split(',').filter_map(|pair| pair.trim().split_once(' ')).map(|(o, f)| (o, f.trim())).collect();
     if admits.is_empty() {
         return Err(format!("{} isn't declared in services.ini", service));
     }
-    match admits.iter().find(|(origin, _)| *origin == who) {
-        Some(&(origin, feature)) if feature == "always" || feature_on(feature) => Ok(origin),
+    match admits.iter().find(|(origin, _)| *origin == who).or_else(|| admits.iter().find(|(origin, _)| *origin == ANY)) {
+        Some(&(_, feature)) if feature == "always" || on(feature) => Ok(who.to_string()),
         Some(&(_, feature)) => Err(format!("{} is off in Flipfull", feature)),
         None => {
             info!("refused {}", who);
