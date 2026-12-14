@@ -4,10 +4,10 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
 USERINIT = ROOT / "userinit"
 
-# src/overlays/<name>/
-OVERLAY_SRC = SRC / "overlays"
-# src/overlays/base/<firmware>/<name>/: the stock apps of each firmware, oldest first
-BASE = OVERLAY_SRC / "base"
+# mods/<id>/: every mod, and mods/sections.txt, their order
+MODS = ROOT / "mods"
+APPS_SRC = SRC / "apps"
+STOCK = SRC / "stock-apps"
 FIRMWARE = ["7AC0", "7AC9"]
 
 # uBO Lite for KaiOS

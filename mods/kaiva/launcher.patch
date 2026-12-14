@@ -1,0 +1,9 @@
+in dist/app.bundle.js
+
+## Show KaiVA in the app list on TracFone phones, ik there isn't one for the flip4 but still.
+replace: if("TF"===s.default.getBuildOperatorName()&&"kaios-voiceassistant"===e.name)return!0;
+with:    if(!{{on}}&&"TF"===s.default.getBuildOperatorName()&&"kaios-voiceassistant"===e.name)return!0;
+
+## Show KaiVA in the app list on T-Mobile phones
+replace: if("TMO"===s.default.getBuildOperatorName()&&"kaios-voiceassistant"===e.name)return!0;
+with:    if(!{{on}}&&"TMO"===s.default.getBuildOperatorName()&&"kaios-voiceassistant"===e.name)return!0;

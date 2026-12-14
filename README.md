@@ -1,7 +1,8 @@
 # Flipfull
 
 Mods for the TCL Flip 4 5G (T440W, KaiOS 4.0). Each one is turned on and off
-in the Flipfull app on the phone. The list is in `userinit/features.ini`.
+in the Flipfull app on the phone. Each mod is a folder in `mods/`, which also
+explains how to write one (`mods/README.md`).
 
 Needs a rooted phone done through the ota root patch [found here](https://smoked-fish.github.io/flip4-ota-patches/)
 
@@ -11,15 +12,28 @@ Get `flipfull-<version>.zip` from Releases, unzip it, plug in the phone and run
 `install.bat` (Windows) or `sh install.sh`. Updates can be installed from the
 app: Options > Check for updates.
 
-From the repo:
+From the repo (Python 3.10 or newer):
 
+    python flip4.py show [MOD]
     python flip4.py install
     python flip4.py release
+
+## Where things are
+
+| Folder                             |                                                                                                                           |
+|------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `mods/`                            | every mod and its patches to the stock apps, files, boot scripts, prefs                                                   |
+| `src/stock-apps/<firmware>/<app>/` | the stock apps the patches are made to, per firmware                                                                      |
+| `src/apps/<name>/`                 | Flipfull's own apps (the Flipfull app, the modified KaiVA, the GBA app)                                                   |
+| `src/build/`                       | the build: reads `mods/`, writes the overlays and `userinit/`                                                             |
+| `src/remote/`                      | the Rust services that run under api-daemon                                                                               |
+| `src/native/`                      | small native tools (keystate, the FM RDS hooks)                                                                           |
+| `userinit/`                        | what goes on the phone, in /data/local/userinit; the build adds `features.ini`, `steps/`, `etc/`, `overlays/` and `apps/` |
 
 ## If the phone doesn't start
 
 If two boots in a row don't finish (the phone reboots or hangs before it has
-started), the next boot turns Flipfull off and `python flip4.py status` says why. 
+started), the next boot turns Flipfull off and `python flip4.py status` says why.
 Turn Flipfull back on with
 
     python flip4.py resume --reboot
@@ -27,7 +41,7 @@ Turn Flipfull back on with
 or `adb shell rm /data/local/userinit/disable /data/local/userinit/disabled-by-crashloop`.
 `adb shell touch /data/local/userinit/disable` turns it off by hand.
 
-Without a computer: hold * and # while the phone is bootting and keep holding until the 
+Without a computer: hold * and # while the phone is bootting and keep holding until the
 start-up animation shows. This is the manual keycombo to disable Flipfull, the next boot is normal again.
 
 

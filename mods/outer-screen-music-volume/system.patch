@@ -1,0 +1,16 @@
+in js/hardware_buttons.js
+
+replace:
+    turnscreenOnHandle=function(e){
+        this.browserKeyEventManager.screenOff()&&(
+            "qd-call-button-press"!==this.browserKeyEventManager.getButtonEventType(e)&&(
+with:
+    turnscreenOnHandle=function(e){
+        (this.flipfullScreenWasOff=this.browserKeyEventManager.screenOff())&&(
+            "qd-call-button-press"!==this.browserKeyEventManager.getButtonEventType(e)&&
+            !(window.FlipfullMedia&&FlipfullMedia.passKey(e))&&(
+
+
+after:  if(this.qdProcess(e,s),this.browserKeyEventManager.screenOff()
+before: )return
+insert: &&!(window.FlipfullMedia&&FlipfullMedia.passKey(e))

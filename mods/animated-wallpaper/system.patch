@@ -1,0 +1,13 @@
+in index.html
+
+diff:
+     <script defer="" src="js/external_screen_manager.js"></script>
++    <script defer="" src="js/live_wallpaper.js"></script>
+     <script defer="" src="js/flipfull_system.js"></script>
+
+in index_remote.html
+
+diff:
+     <script defer="" src="remote/dist/app.bundle.js"></script>
++    <script defer="" src="js/live_wallpaper.js"></script>
+     <script defer="" src="js/flipfull_system.js"></script>

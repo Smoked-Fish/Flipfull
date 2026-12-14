@@ -1,0 +1,28 @@
+# The call screen records with FlipfullCallRec (callscreen.files/js/flipfull_callrec.js)
+
+in index.html
+
+diff:
++    <script defer="" type="application/javascript" src="/js/flipfull_callrec.js"></script>
+     <script defer="" type="application/javascript" src="/js/call_recording.js"></script>
+
+in js/call_recording.js
+
+## Record the call, not the microphone
+replace: navigator.mediaDevices.getUserMedia({audio:{audioSource:"voicecall"}})
+with:    FlipfullCallRec.open()
+
+replace: v=new MediaRecorder(e)
+with:    v=new FlipfullCallRec.Recorder(e)
+
+## The recording ends when the recorder stopped, not when its data came in
+replace: y.push(e.data),b=new Date
+with:    y.push(e.data),b=v&&v.stoppedAt||new Date
+
+## Throw an empty recording away, like one that's too short
+replace: if(n<d)DUMP(
+with:    if(n<d||!e.size)DUMP(
+
+## Name the file .m4a
+replace: t=S(l)
+with:    t=FlipfullCallRec.ext||S(l)

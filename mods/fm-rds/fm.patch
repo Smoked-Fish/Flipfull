@@ -1,0 +1,26 @@
+# fm.files/flipfull/radio.js shows the station name (PS) and radio text (RT) that boot-completed.sh lets the chip and Gecko pass on
+
+in index.html
+
+diff:
+     <link rel="stylesheet" href="style/fm.css" type="text/css">
++    <link rel="stylesheet" href="flipfull/radio.css" type="text/css">
++    <script defer="" src="flipfull/radio.js"></script>
+
+diff:
++          <div id="ff-rds" aria-live="polite"><div id="ff-ps"></div><div id="ff-rt"></div></div>
+           <div id="recorder-timer" class="recorder-timer hidden">
+
+in locales-obj/*.json
+
+rewrite: appearance_label
+
+in js/startup.js
+
+replace: FMRadio.init();
+with:    window.FlipfullRadio&&FlipfullRadio.init(),FMRadio.init();
+
+in js/cache_restore.js
+
+replace: window.HTML_CACHE_VERSION = '4';
+with:    window.HTML_CACHE_VERSION = '4-ff2';

@@ -1,0 +1,28 @@
+in index.html
+rewrite: video_index
+
+in js/video.js
+rewrite: video_app
+
+in js/navigation_map.js
+rewrite: video_navigation
+
+in js/thumbnail_list.js
+rewrite: video_thumbnails
+
+in style/video.css
+rewrite: video_css
+
+in js/video_utils.js
+replace: supportKaiAds:"function"==typeof getKaiAd,
+with:    supportKaiAds:!{{on}},
+
+## The app no longer needs the ads SDK
+in manifest*.webmanifest
+rewrite: no_ads_dependency
+
+## Leave out the ads code
+leave out:
+    js/ads/kaiads.v5.min.js
+    js/ads/fullscreen.js
+    .KaiAds.appinfo.json

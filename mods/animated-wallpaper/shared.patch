@@ -1,0 +1,4 @@
+in js/utils/media/image_utils.js
+
+replace: return t===g&&r===u?o:n(e)
+with:    return t===g&&r===u&&e.type!==a.GIF?o:n(e)

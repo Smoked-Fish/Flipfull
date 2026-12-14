@@ -1,10 +1,9 @@
 """Build Flipfull and manage it on the phone from the PC.
 
-    python flip4.py build [target ...]   rebuild overlays + apps into userinit/
+    python flip4.py show [MOD ...]       the mods (mods/), or each change a mod makes as a diff
+    python flip4.py build [target ...]   rebuild overlays + apps into userinit/ from mods/ and src/apps/
     python flip4.py install [--restart]  put userinit/ on the phone (builds first)
-    python flip4.py release [DIR]        a zip anyone with a rooted phone can install,
-                                         and the smaller one the phone updates from;
-                                         without comments or dev features, app code minified
+    python flip4.py release [DIR]        a zip anyone with a rooted phone can install, minified
     python flip4.py features             the features, and which are on
     python flip4.py on ID... [--restart] turn features on (off: the same)
     python flip4.py status               what is installed, mounted and running
@@ -124,6 +123,11 @@ def google_client_file():
         sys.exit(f"more than one Google client JSON in the repo root, keep only one: {[f.name for f in found]}")
     return found[0] if found else None
 
+
+def cmd_show(args):
+    sys.path.insert(0, str(ROOT / "src"))
+    from build import show
+    show.run(args.mods, args.firmware, color=False if args.no_color else None)
 
 def cmd_build(args):
     sys.path.insert(0, str(ROOT / "src"))
@@ -559,6 +563,10 @@ def main():
     global ADB
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
+    sh_ = sub.add_parser("show", help="list the mods, or show each change a mod makes as a diff")
+    sh_.add_argument("mods", nargs="*", metavar="MOD")
+    sh_.add_argument("--firmware", help="whose stock apps to diff against (default: the newest)")
+    sh_.add_argument("--no-color", action="store_true")
     b = sub.add_parser("build", help="rebuild overlays and apps into userinit/")
     b.add_argument("targets", nargs="*")
     i = sub.add_parser("install", help="install / update Flipfull on the phone")
@@ -578,20 +586,20 @@ def main():
     rsm = sub.add_parser("resume", help="run at boot again after crash-loop protection turned the boot hook off")
     rsm.add_argument("--reboot", action="store_true")
     rt = sub.add_parser("restart", help="restart the phone's UI (b2g and api-daemon) with what waits for "
-                        "it, in about 15 seconds, or only the named apps (launcher, settings, ...)")
+                                        "it, in about 15 seconds, or only the named apps (launcher, settings, ...)")
     rt.add_argument("apps", nargs="*", metavar="APP")
     ia = sub.add_parser("install-app", help="install a local application.zip on the phone")
     ia.add_argument("application", metavar="application.zip",
                     help="path to the application.zip on the PC")
     mn = sub.add_parser("mon", help="memory (RSS) and CPU of processes every second, until Ctrl-C",
                         description="NAME is a process name (toolboxd, callcap, b2g, api-daemon, "
-                        "an app: launcher, settings, ...) or, if nothing has that name, text in a "
-                        "command line (FlipfullSpeech: the speech service). CPU is % of "
-                        "one core; the phone has 8.")
+                                    "an app: launcher, settings, ...) or, if nothing has that name, text in a "
+                                    "command line (FlipfullSpeech: the speech service). CPU is % of "
+                                    "one core; the phone has 8.")
     mn.add_argument("names", nargs="+", metavar="NAME")
     mn.add_argument("-i", "--interval", type=int, default=1, metavar="SECONDS")
     r = sub.add_parser("removable", help="choose which preloaded apps can be uninstalled "
-                       "(interactive without options)")
+                                         "(interactive without options)")
     g = r.add_mutually_exclusive_group()
     g.add_argument("--all", action="store_true", help="every preloaded app except the core ones")
     g.add_argument("--none", action="store_true", help="none (as the phone came)")
@@ -599,7 +607,7 @@ def main():
     r.add_argument("--add", nargs="+", default=[], metavar="APP")
     r.add_argument("--remove", nargs="+", default=[], metavar="APP")
     gc = sub.add_parser("google-client", help="use your own Google sign-in client "
-                        "(default: client_secret*.json in the repo root)")
+                                              "(default: client_secret*.json in the repo root)")
     gc.add_argument("file", nargs="?")
     gc.add_argument("--remove", action="store_true")
     bk = sub.add_parser("backup", help="copy the phone's data to the PC (default backups/<date>)")
@@ -615,9 +623,9 @@ def main():
     u.add_argument("--reboot", action="store_true")
     args = p.parse_args()
 
-    if args.cmd not in ("build", "release"):
+    if args.cmd not in ("build", "release", "show"):
         ADB = find_adb()
-    {"build": cmd_build, "install": cmd_install, "release": cmd_release, "features": cmd_features,
+    {"show": cmd_show, "build": cmd_build, "install": cmd_install, "release": cmd_release, "features": cmd_features,
      "on": cmd_set, "off": cmd_set, "install-app": cmd_install_app, "status": cmd_status,
      "resume": cmd_resume, "restart": cmd_restart, "mon": cmd_mon, "removable": cmd_removable,
      "google-client": cmd_google_client, "backup": cmd_backup, "restore": cmd_restore,

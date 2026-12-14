@@ -1,0 +1,9 @@
+# The reworked Camera is camera.files/; the stock app keeps only its sounds, images and manifest.
+
+## Leave out the stock app's code
+leave out:
+    __mocks__/*
+    dist/*
+    js/*
+    locales-obj/*
+    tools/*

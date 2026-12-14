@@ -1,0 +1,12 @@
+in index.html
+
+diff:
+     <script defer="" src="js/flipfull_system.js"></script>
++    <script defer="" src="js/flipfull_tasks.js"></script>
+
+in js/hierarchy_manager.js
+
+## The switcher sits above the apps, so they can't take the focus while it's up
+diff:
++      'FlipfullTasks',
+       'AppWindowManager'

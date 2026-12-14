@@ -7,6 +7,12 @@ node_modules/
 .idea/
 userinit/overlays/
 userinit/apps/
+userinit/features.ini
+userinit/steps/
+userinit/etc/*
+!userinit/etc/hosts.d/
+userinit/etc/hosts.d/*
+!userinit/etc/hosts.d/base.hosts
 userinit/media/
 client_secret*.json
 backups/

@@ -1,0 +1,5 @@
+in js/keypad.js
+
+splice from: Keypad.prototype._startVoiceInput=function(){
+up to: Keypad.prototype._clearAllTimers=
+with file: voice_input.js

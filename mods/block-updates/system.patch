@@ -1,0 +1,6 @@
+in js/fota/fotaJs_Loader.js
+
+diff:
+ 
+-fotaLoader.init();
++{{on}}||fotaLoader.init();

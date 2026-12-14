@@ -1,0 +1,29 @@
+in index.html, index_open.html
+diff:
+     <link rel="stylesheet" type="text/css" href="utils/style/main.css">
++    <link rel="stylesheet" type="text/css" href="flipfull/messages.css">
++    <script src="flipfull/messages.js"></script>
+
+in index_bubble.html
+diff:
+         <link rel="stylesheet" type="text/css" href="utils/style/main.css">
++    <link rel="stylesheet" type="text/css" href="flipfull/messages.css">
++    <script src="flipfull/messages.js"></script>
+
+in index.html
+
+## A message shows only its time; the date is in the header above it
+replace: <time data-time-update="true" data-time="${timestamp}"></time>
+with:    <time data-time-update="true" data-time-only="true" data-time="${timestamp}"></time>
+
+in utils/js/time_utils.js
+
+## Headers say "Jan 5", or "Jan 5, 2025" from another year, instead of Today / Yesterday / the weekday
+diff:
++    if (this.yearDiff < 1) {
++      return date.toLocaleString(this.dateLanguage, { month: 'short', day: 'numeric' });
++    }
++    return date.toLocaleString(this.dateLanguage, { month: 'short', day: 'numeric', year: 'numeric' });
+     // return time format by daydiff and yeardiff.
+     if (this.dayDiff === 0) {
+       return Utils.translateString('today');

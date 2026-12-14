@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = ROOT / "src" / "overlays" / "base"
+STOCK = ROOT / "src" / "stock-apps"
 CACHE = ROOT / ".cache"
 
 TARGET = "firefox123"
@@ -378,7 +378,7 @@ def release_file(rel, data):
             return app_zip(data, what=rel)
         if parts[-1] == "application.zip" and parts[0] == "overlays" and len(parts) == 4:
             # overlays/<name>/<firmware>/application.zip
-            return app_zip(data, BASE / parts[2] / parts[1] / "application.zip", what=rel)
+            return app_zip(data, STOCK / parts[2] / parts[1] / "application.zip", what=rel)
         kind = text_kind(rel, data)
         if not kind:
             return data

@@ -1,0 +1,8 @@
+in dist/app.bundle.js
+
+## "Metro by T-Mobile" is shown as "Metro" (and "Metro Wi-Fi Calling" with Wi-Fi calling)
+replace: n.push({signalLevel:s,carrierName:u,stateL10nId:l,isVoWifi:h})
+with:
+    n.push({signalLevel:s,
+        carrierName:{{on}}&&"string"==typeof u?u.replace(/Metro by T-Mobile/gi,"Metro"):u,
+        stateL10nId:l,isVoWifi:h})

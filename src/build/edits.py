@@ -1,13 +1,14 @@
 """
   Patch(path, old, new)            old must appear exactly once and replace with new
-  insert_before / insert_after     a Patch that keeps its anchor
+  Hunk(path, old, new)             the same for whole lines: old must start at the start of a line
   Rewrite(path, function)          function(text), using the helpers below
-  prepend / append                 add text at the start / end
+  Add(path, text, at_start)        add text at the end / start
   Splice(path, start, end, file)   the text from start up to end becomes the file
 
 path is a file in the zip, or a glob for several. Edits are made in order
 """
 
+import dataclasses
 import fnmatch
 import re
 from collections.abc import Callable
@@ -39,6 +40,12 @@ def shown(text):
 @dataclass(frozen=True)
 class Edit:
     path: str
+    title: str = field(default="", kw_only=True, compare=False)
+    where: str = field(default="", kw_only=True, compare=False)
+    mod: str = field(default="", kw_only=True, compare=False)
+
+    def described(self, title, where, mod):
+        return dataclasses.replace(self, title=title, where=where, mod=mod)
 
     def matches(self, name):
         return fnmatch.fnmatchcase(name, self.path)
@@ -60,6 +67,29 @@ class Patch(Edit):
 
     def features(self):
         return features_read(self.new)
+
+
+@dataclass(frozen=True)
+class Hunk(Edit):
+    old: str
+    new: str
+
+    def apply(self, text):
+        starts = [i for i in find_all(text, self.old) if i == 0 or text[i - 1] == "\n"]
+        if len(starts) != 1:
+            raise PatchError(f"lines found {len(starts)} times, expected 1: {shown(self.old)}")
+        i = starts[0]
+        return text[:i] + self.new + text[i + len(self.old):]
+
+    def features(self):
+        return features_read(self.new)
+
+
+def find_all(text, sub):
+    i = text.find(sub)
+    while i >= 0:
+        yield i
+        i = text.find(sub, i + 1)
 
 
 @dataclass(frozen=True)
@@ -117,18 +147,19 @@ def append(path, text):
 
 @dataclass
 class Overlay:
-    """A stock app with Flipfull's changes.
+    """A stock app with the mods' changes, put together from mods/ (src/build/mods.py).
 
-    edits      made to the matching stock files
+    edits      made to the matching stock files, in mod order
     remove     stock files left out of the zip, or globs
+    files      the mods' <app>.files/ folders, whose files go into the zip
     shows      when a change to a feature shows: reopen (the app), restart (flipfull restarts it) or ui (a UI restart)
     overwrite  don't bother matching, just overwrite it
 
-    The files in src/overlays/<name>/ go into the zip, except Splice sources, and the index pages
-    load features.js when the overlay reads any feature.
+    The index pages load features.js when the overlay reads any feature.
     """
     edits: list[Edit] = field(default_factory=list)
     remove: list[str] = field(default_factory=list)
+    files: list[Path] = field(default_factory=list)
     shows: str = "reopen"
     overwrite: bool = False
 

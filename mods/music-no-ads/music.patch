@@ -1,0 +1,25 @@
+in js/bind.js
+rewrite: music_bind
+
+in js/music.js
+rewrite: music_app
+
+in index.html
+rewrite: music_index
+
+in style/main.css
+rewrite: music_css
+
+## The app no longer needs the ads SDK
+in manifest*.webmanifest
+rewrite: no_ads_dependency
+
+leave out:
+    js/ads/kaiads.v5.min.js
+    .KaiAds.appinfo.json
+    js/ui/banner_ad.js
+    js/icecast/radio_ad.js
+    js/db.js
+    js/ui/views/list_view.js
+    js/ui/views/mainlist_view.js
+    js/icecast/icecast_view.js

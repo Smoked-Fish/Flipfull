@@ -1,0 +1,21 @@
+# Disable the Favorite contacts and Messages keys in the GBA app
+
+in js/hardware_buttons.js
+
+after:
+    case"favoritecontacts-button-release":var s=Service.query("getTopMostWindow").manifestUrl;
+    if(-1<s.indexOf("mmitest")||
+insert: -1<s.indexOf("retro.localhost")||
+
+replace:
+    else if(this.hardwareButtons.shouldLaunchApp()){var s=Service.query("getTopMostWindow").manifestUrl;
+    if(s&&(-1<s.indexOf("sms.localhost")||
+with:
+    else if(this.hardwareButtons.shouldLaunchApp()){var s=Service.query("getTopMostWindow").manifestUrl;
+    if(s&&(-1<s.indexOf("retro.localhost")||-1<s.indexOf("sms.localhost")||
+
+replace: case"sms-button-release":if(this.hardwareButtons.shouldLaunchApp()){
+with:
+    case"sms-button-release":if(
+        -1===(Service.query("getTopMostWindow").manifestUrl||"").indexOf("retro.localhost")&&
+        this.hardwareButtons.shouldLaunchApp()){

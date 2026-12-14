@@ -3,6 +3,7 @@
 *.json      text eol=lf
 *.rc        text eol=lf
 *.md        text eol=lf
+*.patch     text eol=lf
 *.py        text eol=lf
 *.cpp       text eol=lf
 *.c         text eol=lf

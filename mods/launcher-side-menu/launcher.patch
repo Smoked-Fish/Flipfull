@@ -1,0 +1,95 @@
+# flipfull.sidemenu.enabled     false: no side menu
+# flipfull.sidemenu.hidden      true: the menu only shows while it is open
+# flipfull.sidemenu.apps        a manifest URL for each place, "default" for the stock app there, "" for none
+# flipfull.sidemenu.entry       the app the menu opens on
+
+in dist/app.bundle.js
+
+after: n.generateItems=function(){
+insert:
+    if(n.flipfullApps){
+        n.clearDefaultItemStatus();
+        var f=[];
+        n.flipfullOn&&n.flipfullApps.forEach(function(u,t){
+            var e="default"===u?n.flipfullDefault(t):u?(0,L.findItemByProps)(AppStore.apps,{manifestUrl:u}):null;
+            e&&f.indexOf(e)<0&&f.push(e)});
+        var x=n.flipfullEntry?f.findIndex(function(e){return e.manifestUrl===n.flipfullEntry}):-1;
+        f.forEach(function(e){e.isInSidemenu=!1}),
+        n.setState({items:f}),
+        n.entryIndex=x<0?Math.floor(f.length/2):x,
+        n.isActive&&(0===f.length?n.exit():n.focusItem(Math.min(n.state.currentIndex,f.length-1)));
+        return
+    }
+
+## Read the four settings and follow their changes
+# flipfullDefault(place): the stock app for a place, as the stock generateItems picks it
+# flipfullLook(): the classes for off and hidden, remembered for the next start (the prepend below)
+# flipfullEntryOption(): the Options item for the app the menu opens on
+after:  emitter.on("getForceSettingsEnd",n.getForceSettingsEnd),
+before: n}
+insert:
+    {{on}}&&(
+        n.flipfullOn=!0,n.flipfullHidden=!1,
+        n.flipfullDefault=function(t){
+            var e=(R.length?R:I.firstCarouselApps)[t],i=e&&(0,L.findItemByProps)(AppStore.apps,e);
+            return i||I.secondCarouselApps[t]&&(0,L.findItemByProps)(AppStore.apps,I.secondCarouselApps[t])},
+        n.flipfullLook=function(){
+            var l=n.flipfullOn?n.flipfullHidden?"hidden":"":"off";
+            (function(l){
+                document.documentElement.classList.toggle("flipfull-no-side-menu","off"===l||"hidden"===l);
+                document.documentElement.classList.toggle("flipfull-hidden-side-menu","hidden"===l)})(l);
+            try{localStorage.setItem("flipfullSideMenu",l)}catch(e){}},
+        n.flipfullEntryOption=function(){
+            var i=n.state.items[n.state.currentIndex],u=i&&i.manifestUrl||"",s=!!u&&u===n.flipfullEntry;
+            return{label:s?"Stop opening here":"Open here first",callback:function(){
+                n.focusItem(n.state.currentIndex),
+                SettingsObserver.setValue([{name:"flipfull.sidemenu.entry",value:s?"":u}])}}},
+        [["flipfull.sidemenu.enabled",function(v){n.flipfullOn=!1!==v,n.flipfullLook()}],
+         ["flipfull.sidemenu.hidden",function(v){n.flipfullHidden=!0===v,n.flipfullLook()}],
+         ["flipfull.sidemenu.entry",function(v){n.flipfullEntry="string"==typeof v?v:""}],
+         ["flipfull.sidemenu.apps",function(v){
+             for(var a=[],t=0;t<8;t++){
+                 var u=Array.isArray(v)?v[t]:void 0;
+                 a.push("string"==typeof u?u:t<5?"default":"")}
+             n.flipfullApps=a}]
+        ].forEach(function(k){SettingsObserver.observe(k[0],null,function(v){
+            k[1](v),Array.isArray(AppStore.apps)&&n.generateItems()})})),
+
+replace:
+    n.isCurrentItemUninstallable){
+        var t=[{id:"uninstall",callback:function(){n.focusItem(n.state.currentIndex);
+            var e=n.state.items[n.state.currentIndex];(0,U.uninstallApp)(e,e.displayName)}}];
+        v.default.request("showOptionMenu",{options:t})}break;
+with:
+    (n.isCurrentItemUninstallable||n.flipfullOn)){
+        var t=n.flipfullOn?[n.flipfullEntryOption()]:[];
+        n.isCurrentItemUninstallable&&t.push({id:"uninstall",callback:function(){n.focusItem(n.state.currentIndex);
+            var e=n.state.items[n.state.currentIndex];(0,U.uninstallApp)(e,e.displayName)}});
+        v.default.request("showOptionMenu",{options:t})}break;
+
+replace: right:this.isCurrentItemUninstallable?"options":""
+with:    right:this.isCurrentItemUninstallable||this.flipfullOn?"options":""
+
+prepend:
+    try{{{on}}&&((function(l){document.documentElement.classList.toggle("flipfull-no-side-menu","off"===l||"hidden"===l);document.documentElement.classList.toggle("flipfull-hidden-side-menu","hidden"===l)})(localStorage.getItem("flipfullSideMenu")),document.documentElement.classList.add("flipfull-smooth-side-menu"))}catch(e){}
+
+after:  key:"start",value:function(){var e=this,t=new Date;
+before: this.refresh(),
+insert: document.querySelector(".flipfull-smooth-side-menu .panel-sidemenu--opened")||
+
+after:  key:"exit",value:function(){this.isActive=!1,v.default.request("closeSheet","sidemenu")
+before: }
+insert: ,this.flipfullOn&&v.default.request("Clock:forcedRefresh")
+
+in dist/app.style.css
+
+append:
+
+    .flipfull-smooth-side-menu .sidemenuItem__icon{transition-delay:.067s}.flipfull-smooth-side-menu:not(.flipfull-hidden-side-menu) #main-view{transition-delay:0s,.067s}.flipfull-smooth-side-menu:not(.flipfull-hidden-side-menu) .app-workspace.panel-sidemenu--opened #main-view{transition:none}
+
+append:
+
+    .flipfull-no-side-menu .ClockComponent,.flipfull-no-side-menu #simcard-info{margin-left:0}
+    .flipfull-hidden-side-menu .Sidemenu{opacity:0}.flipfull-hidden-side-menu .panel-sidemenu--opened .Sidemenu{opacity:1}.flipfull-hidden-side-menu .app-workspace.panel-sidemenu--opened #main-view{opacity:.5;transform:translateX(17rem);transition-duration:.4s}
+
+rewrite: seven_and_eight_places

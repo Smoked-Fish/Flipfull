@@ -4,10 +4,11 @@ import re
 import shutil
 import subprocess
 import zipfile
+from pathlib import PurePosixPath
 
-from .edits import BuildError, PatchError, Splice, features_read
+from .edits import BuildError, PatchError, features_read
 from .features import check_feature_reads
-from .paths import BASE, FIRMWARE, OVERLAY_SRC, ROOT, USERINIT
+from .paths import FIRMWARE, ROOT, STOCK, USERINIT
 from .snippets import FEATURES_SCRIPT
 
 ZIP_DATE = (2026, 1, 1, 0, 0, 0)
@@ -23,10 +24,9 @@ def zip_entry(path):
 
 
 def overlay_bases(name):
-    """(firmware, base dir) for each stock version of the app, oldest first"""
-    bases = [(fw, BASE / fw / name) for fw in FIRMWARE if (BASE / fw / name / "application.zip").is_file()]
+    bases = [(fw, STOCK / fw / name) for fw in FIRMWARE if (STOCK / fw / name / "application.zip").is_file()]
     if not bases:
-        raise BuildError(f"{name}: no stock app in {BASE.relative_to(ROOT)}/<firmware>/{name}/")
+        raise BuildError(f"{name}: no stock app in {STOCK.relative_to(ROOT).as_posix()}/<firmware>/{name}/")
     return bases
 
 
@@ -103,12 +103,17 @@ def with_features_script(name, path, text):
 
 
 def overlay_files(name, overlay):
-    files_dir = OVERLAY_SRC / name
-    if not files_dir.is_dir():
-        return {}
-    splices = {e.source.resolve() for e in overlay.edits if isinstance(e, Splice)}
-    return {p.relative_to(files_dir).as_posix(): p.read_bytes()
-            for p in sorted(files_dir.rglob("*")) if p.is_file() and p.resolve() not in splices}
+    found = {}
+    for folder in overlay.files:
+        for p in folder.rglob("*"):
+            if not p.is_file():
+                continue
+            rel = p.relative_to(folder).as_posix()
+            if rel in found:
+                raise BuildError(f"{name}: {rel} is in both {found[rel].parent.relative_to(ROOT).as_posix()} "
+                                 f"and {folder.relative_to(ROOT).as_posix()}")
+            found[rel] = p
+    return {rel: found[rel].read_bytes() for rel in sorted(found, key=PurePosixPath)}
 
 
 def check_removed(name, overlay, bases):
@@ -122,11 +127,10 @@ def check_removed(name, overlay, bases):
 
 
 def check_paths(name, overlay, names):
-    """Every file the overlay edits is in the stock zip"""
     kept = [n for n in names if not removed(overlay, n)]
-    unmatched = sorted({e.path for e in overlay.edits if not any(e.matches(n) for n in kept)})
+    unmatched = [f"{e.where}: in {e.path}" for e in overlay.edits if not any(e.matches(n) for n in kept)]
     if unmatched:
-        raise BuildError(f"{name}: files to patch not in the base zip: {unmatched}")
+        raise BuildError(f"{name}: files to change that the stock app doesn't have:\n    " + "\n    ".join(unmatched))
 
 
 def apply_edits(name, path, text, edits):
@@ -134,8 +138,8 @@ def apply_edits(name, path, text, edits):
         try:
             text = edit.apply(text)
         except PatchError as e:
-            feature = f" ({', '.join(sorted(edit.features()))})" if edit.features() else ""
-            raise BuildError(f"{name}/{path}{feature}: {e}")
+            title = f" ({edit.title})" if edit.title else ""
+            raise BuildError(f"{edit.where or name}{title}, {name}/{path}: {e}")
     return text
 
 

@@ -1,0 +1,8 @@
+in js/battery_overlay.js
+
+## Never post Battery Full
+diff:
+     shouldNotifyBatteryFull: function() {
++      if ({{on}}) {
++        return false;
++      }

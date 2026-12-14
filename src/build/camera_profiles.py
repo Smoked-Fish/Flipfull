@@ -1,14 +1,13 @@
-"""userinit/etc/camera/profiles.xml: swaps into the phone's media_profiles*.xml."""
+"""mods/camera-rework/etc/profiles.xml: swaps into the phone's media_profiles*.xml."""
 
 import xml.etree.ElementTree as ET
 
 from .edits import BuildError
-from .paths import ROOT, USERINIT
+from .paths import MODS, ROOT
 
-PROFILES = USERINIT / "etc" / "camera" / "profiles.xml"
+PROFILES = MODS / "camera-rework" / "etc" / "profiles.xml"
 
 
-# a section the phone can't parse leaves Gecko on its fallback profiles
 def check_camera_profiles():
     where = PROFILES.relative_to(ROOT)
     try:

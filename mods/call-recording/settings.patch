@@ -1,0 +1,20 @@
+in elements/call.html
+
+diff:
++        <li role="menuitem" id="call-recording-item">
++          <a class="menu-item">
++            <span>Call Recording</span>
++          </a>
++        </li>
++
+         <li role="menuitem" id='menuItem-assisted-dialing' class="hidden">
+
+in js/panels/call/panel.js
+
+diff:
+       'menuItem-assisted-dialing': '#assisted_dialing',
++      'call-recording-item': '#call_recording',
+
+diff:
++        panel.querySelector('#call-recording-item').classList.toggle('hidden', !({{on}}));
+         listElements = panel.querySelectorAll('li');

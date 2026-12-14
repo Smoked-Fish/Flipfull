@@ -1,0 +1,35 @@
+in js/init_logo_handler.js
+
+## Use the first shutdown video with readable metadata.
+after: CustomLogoPath.init(function(){
+insert:
+    (function tryShutdownVideo(files) {
+        if (!{{on}} || !files.length) return;
+        let video = document.createElement("video");
+        video.preload = "metadata";
+        video.onloadedmetadata = () => {
+            CustomLogoPath.poweroff.video = files[0];
+            video.onloadedmetadata = video.onerror = null;
+            video.removeAttribute("src");
+            video.load();
+        };
+        video.onerror = () => tryShutdownVideo(files.slice(1));
+        video.src = files[0];
+    })(["file:///data/media/boot/carrier_power_off.mp4",
+        "file:///data/local/userinit/media/carrier_power_off.mp4"]);
+
+## Start the logo handler once the logo loads or both paths fail.
+replace: InitLogoHandler.init(new LogoLoader(CustomLogoPath.poweron))
+with:
+    (function tryStartupLogo(files, start) {
+        if (!{{on}} || !files.length) return start();
+        let logo = new Image();
+        logo.onload = () => {
+            CustomLogoPath.oslogo.image = logo.src;
+            start();
+        };
+        logo.onerror = () => tryStartupLogo(files.slice(1), start);
+        logo.src = files[0];
+    })(["file:///data/media/boot/initlogo.png",
+        "file:///data/local/userinit/media/initlogo.png"],
+        () => InitLogoHandler.init(new LogoLoader(CustomLogoPath.poweron)))

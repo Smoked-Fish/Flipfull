@@ -1,0 +1,16 @@
+in remote/dist/app.bundle.js
+
+## Don't set the timer when the outer screen stays on
+replace:
+    ,this._timerID=window.setTimeout(function(){!t.state.lidOpen&&t.attentionScreen.state.show
+with:
+    ,this._timerID=null,
+    window.FlipfullOuterScreen&&FlipfullOuterScreen.stayOn()||
+    (this._timerID=window.setTimeout(function(){!t.state.lidOpen&&t.attentionScreen.state.show
+
+## Dim after the chosen time instead of the stock one
+replace: t._timerID=null},this.state.timeout)}},{key:"setOffTimeout"
+with:
+    t._timerID=null},
+    window.FlipfullOuterScreen?FlipfullOuterScreen.dimAfter(this.state.timeout,this.props.timeout):this.state.timeout
+    ))}},{key:"setOffTimeout"

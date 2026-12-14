@@ -1,0 +1,24 @@
+in dist/app.bundle.js
+
+after:  this.timer=setTimeout(function(){e.start()},
+before: 1e3*(60-t.getSeconds()))
+insert: {{on}}?1020-t.getMilliseconds():
+
+## Keep the seconds in the clock's state
+replace: m2:d[1],ampm:c})
+with:    m2:d[1],ampm:c,flipfullSeconds:("0"+e.getSeconds()).slice(-2)})
+
+## Draw the seconds under AM/PM
+replace: p.default.createElement("div",{className:"clock-ampm","data-hour-24":!window.api.hour12},this.state.ampm)
+with:
+    {{on}}
+    ?p.default.createElement("div",{className:"flipfull-clock-side"},
+        p.default.createElement("div",{className:"clock-ampm","data-hour-24":!window.api.hour12},this.state.ampm),
+        p.default.createElement("div",{className:"flipfull-clock-seconds"},this.state.flipfullSeconds))
+    :p.default.createElement("div",{className:"clock-ampm","data-hour-24":!window.api.hour12},this.state.ampm)
+
+in dist/app.style.css
+
+## The column's look
+append:
+    .flipfull-clock-side{display:flex;flex-direction:column;justify-content:flex-end;margin-inline-start:.3rem;margin-bottom:.3rem}.flipfull-clock-side .clock-ampm{align-self:flex-start;margin:0;line-height:1.6rem}.flipfull-clock-seconds{font-size:2.2rem;line-height:2.4rem;font-weight:400}

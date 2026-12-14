@@ -1,0 +1,18 @@
+in dist/app.bundle.js
+
+replace: X=X.concat(JSON.parse(i)||(n<=256?[]:r))
+with:
+    X=X.concat(
+        {{on}}
+        ?(localStorage.setItem("flipfullNoFolders","1"),
+          (JSON.parse(i)||(n<=256?[]:r)).filter(function(e){
+              return"games"!==e.basisname&&"utilities"!==e.basisname}))
+        :function(s,d){
+            if(s&&localStorage.getItem("flipfullNoFolders")){
+                d.forEach(function(f){s.some(function(e){return e.basisname===f.basisname})||s.push(f)});
+                localStorage.removeItem("flipfullNoFolders")}
+            return s||d
+        }(JSON.parse(i),n<=256?[]:r))
+
+replace: J=256===n?["Carrier"]:["Games","Carrier","Utilities"]
+with:    J=256===n||{{on}}?["Carrier"]:["Games","Carrier","Utilities"]

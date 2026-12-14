@@ -1,0 +1,19 @@
+in js/panels/carrier_detail/panel.js
+
+diff:
++        if ({{on}}) {
++          elements.networkType.classList.remove('hidden');
++        } else {
+         elements.networkType.classList.add('hidden');
+         SettingsObserver.getValue('hidemenu.networkType.temp').then((result) => {
+           DebugHelper.log('hidemenu.networkType.temp = ' + result);
+           if (result == 1) {
+             elements.networkType.classList.remove('hidden');
+           } else {
+             elements.networkType.classList.add('hidden');
+           }
+         }).catch((error) => {
+           DebugHelper.log('Error getting the value: ' + error);
+           elements.networkType.classList.add('hidden');
+         });
++        }

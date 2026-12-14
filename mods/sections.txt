@@ -1,0 +1,55 @@
+﻿# The mods, in the order the Flipfull app lists them, under their sections.
+# Every folder in mods/ is listed here once, except _common.
+
+Privacy and Updates
+    block-updates
+    ad-block
+    block-telemetry
+    tracker-block
+
+Home Screen
+    home-shortcuts
+    launcher-side-menu
+    no-folders
+    clock-seconds
+    metro-name
+    animated-wallpaper
+
+Phone Closed
+    outer-screen-info
+    outer-screen-music
+    outer-screen-timeout
+    outer-screen-track-skip
+    outer-screen-music-volume
+    outer-screen-music-pause
+
+Calls and Voice
+    kaiva
+    call-recording
+
+Apps
+    ostore
+    gba
+    messages-rework
+    camera-rework
+    fm-rds
+    music-no-ads
+    video-no-ads
+
+Start-up and Power-off
+    boot-media
+    fast-start
+
+Web and Performance
+    disable-cnss-diag
+    wasm-unsafe-eval
+    memory-tuning
+    opener-policy
+    webgl2
+    shared-memory
+
+System
+    app-switcher
+    no-battery-full
+    network-type
+    google-accounts

@@ -1,0 +1,34 @@
+in js/account_manager/oauth2_config.js
+
+## Oauth2Config.google gives your client's id and secret while there is one and this is on
+append:
+
+    window.FlipfullGoogleClient = (function(google) {
+      const FILE = '/data/local/userinit/config/google-client.json';
+      const stock = { client_id: google.client_id, client_secret: google.client_secret };
+      let own = null;
+      ['client_id', 'client_secret'].forEach(key => Object.defineProperty(google, key, {
+        get: () => (own || stock)[key],
+        enumerable: true
+      }));
+      function load() {
+        if (!(window.FlipfullFeatures && window.FlipfullFeatures['google-accounts'])) {
+          own = null;
+          return Promise.resolve();
+        }
+        return IOUtils.readJSON(FILE).then(json => {
+          own = { client_id: json.web.client_id, client_secret: json.web.client_secret };
+        }, () => {
+          own = null;
+        });
+      }
+      load();
+      return { load };
+    }(Oauth2Config.google));
+
+in js/account_manager/google_authenticator.js
+
+## Read the client file again before each sign-in, so a new one works without a restart
+diff:
++    await FlipfullGoogleClient.load();
+     const codeChallenge = await getChallenge();

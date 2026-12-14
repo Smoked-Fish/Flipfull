@@ -1,0 +1,17 @@
+# The song and play state go to FlipfullNowPlaying (music.files/js/flipfull_now_playing.js)
+
+in index.html
+
+diff:
+     <script defer="" type="text/javascript" src="js/bind.js"></script>
++    <script defer="" type="text/javascript" src="js/flipfull_now_playing.js"></script>
+
+in js/communications.js
+
+diff:
+ MusicComm.prototype.notifyMetadataChanged = function (metadata) {
++    FlipfullNowPlaying.metadata(metadata);
+
+diff:
+ MusicComm.prototype.notifyStatusChanged = function (info) {
++    FlipfullNowPlaying.status(info);

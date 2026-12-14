@@ -1,0 +1,25 @@
+in elements/display.html
+
+diff:
++        <li role="menuitem" id="flipfull-subscreen-timeout">
++          <span>Sub-screen timeout</span>
++          <div class="button icon icon-dialog">
++            <select data-name="flipfull.subscreen.timeout" data-value-type="integer">
++              <option value="10">10 seconds</option>
++              <option value="15" data-l10n-id="fifteen-seconds"></option>
++              <option value="30" data-l10n-id="thirty-seconds"></option>
++              <option value="60" data-l10n-id="one-minute"></option>
++              <option value="120" data-l10n-id="two-minutes"></option>
++              <option value="300" data-l10n-id="five-minutes"></option>
++              <option value="600" data-l10n-id="ten-minutes"></option>
++              <option value="0" data-l10n-id="never"></option>
++            </select>
++          </div>
++        </li>
+         <li role="menuitem" id="auto-lock" class="auto-height hidden">
+
+in js/panels/display/panel.js
+
+diff:
++        panel.querySelector('#flipfull-subscreen-timeout').classList.toggle('hidden', !({{on}}));
+         listElements = panel.querySelectorAll('li');

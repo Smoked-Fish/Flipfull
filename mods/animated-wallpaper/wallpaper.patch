@@ -1,0 +1,65 @@
+in js/pick.js
+
+## Picked files show as a video's first frame or as an image
+replace:
+    const t=document.createElement("img");
+    t.alt="",t.classList.add("wallpaper"),t.dataset.filename=e,t.src=e+s,this.wallpapers.appendChild(t)}),
+    this.navigation()})},
+with:
+    const t=this.createThumbnail(e,s);
+    t.classList.add("wallpaper"),t.dataset.filename=e,this.wallpapers.appendChild(t)}),
+    this.navigation()})},
+    createThumbnail(e,s){
+        if(/.mp4$/i.test(e)){const t=document.createElement("video");return t.muted=!0,t.preload="auto",t.src=e+"#t=0.1",t}
+        const t=document.createElement("img");return t.alt="",t.src=e+s,t},
+
+replace: this.imageList=this.wallpapers.querySelectorAll("img")
+with:    this.imageList=this.wallpapers.querySelectorAll(".wallpaper")
+
+replace: `Could not read sound file: ${
+with:    `Could not read wallpaper file: ${
+
+## An animated wallpaper is saved under its own name, so the system app can tell what it is
+after:  this.returnResult(!1,{type:e.type,blob:e,name:t,filename:
+before: t})
+insert: /\.(mp4|gif|webp)$/i.test(t)?t.split("/").pop():
+
+in style/wallpaper.css
+
+## Videos fill the frame
+append:
+
+    #frame > video,
+    video.wallpaper {
+      object-fit: cover;
+    }
+
+    #frame > video {
+      width: 100%;
+      height: 100%;
+    }
+
+in manifest*.webmanifest
+
+## The Gallery and Files can share MP4s to it
+replace: "type":"image/*","number":1
+with:    "type":["image/*","video/mp4"],"number":1
+
+in locales-obj/en-US.json
+before: {"$i":"save",
+insert: {"$i":"not-enough-storage","$v":"Not enough storage space to save the wallpaper."},
+
+in locales-obj/es-US.json
+before: {"$i":"save",
+insert: {"$i":"not-enough-storage","$v":"No hay suficiente espacio de almacenamiento para guardar el fondo de pantalla."},
+
+in locales-obj/ko-KR.json
+before: {"$i":"save",
+insert: {"$i":"not-enough-storage","$v":"배경화면을 저장할 저장 공간이 부족합니다."},
+
+in locales-obj/zh-CN.json
+before: {"$i":"save",
+insert: {"$i":"not-enough-storage","$v":"存储空间不足，无法保存壁纸"},
+
+in *.html
+rewrite: newer_strings

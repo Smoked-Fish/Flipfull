@@ -1,0 +1,9 @@
+in js/hardware_buttons.js
+
+replace:
+    if(clearTimeout(this.qdTimer),this.qdCount++,
+        this.qdTimer=setTimeout(()=>{var e;
+with:
+    if(clearTimeout(this.qdTimer),
+        this.qdCount++||window.FlipfullMedia&&FlipfullMedia.quickPress(this.flipfullScreenWasOff,this._isCalling),
+        this.qdTimer=setTimeout(()=>{var e;window.FlipfullMedia&&FlipfullMedia.quickPresses(this.qdCount);
