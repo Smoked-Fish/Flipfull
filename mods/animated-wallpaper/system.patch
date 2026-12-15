@@ -1,5 +1,6 @@
 in index.html
 
+## Load live_wallpaper.js, which plays the wallpaper while it can be seen
 diff:
      <script defer="" src="js/external_screen_manager.js"></script>
 +    <script defer="" src="js/live_wallpaper.js"></script>
@@ -7,6 +8,7 @@ diff:
 
 in index_remote.html
 
+## ... and on the outer screen
 diff:
      <script defer="" src="remote/dist/app.bundle.js"></script>
 +    <script defer="" src="js/live_wallpaper.js"></script>

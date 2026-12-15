@@ -1,5 +1,6 @@
 in elements/call.html
 
+## Settings > Call Settings > Call Recording (settings.files/elements/call_recording.html)
 diff:
 +        <li role="menuitem" id="call-recording-item">
 +          <a class="menu-item">
@@ -11,10 +12,12 @@ diff:
 
 in js/panels/call/panel.js
 
+## ... which opens its panel
 diff:
        'menuItem-assisted-dialing': '#assisted_dialing',
 +      'call-recording-item': '#call_recording',
 
+## ... and is shown while this is on
 diff:
 +        panel.querySelector('#call-recording-item').classList.toggle('hidden', !({{on}}));
          listElements = panel.querySelectorAll('li');

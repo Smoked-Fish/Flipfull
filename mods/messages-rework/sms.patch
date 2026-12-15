@@ -1,3 +1,4 @@
+## Load it in each of the app's pages
 in index.html, index_open.html
 diff:
      <link rel="stylesheet" type="text/css" href="utils/style/main.css">
@@ -12,7 +13,7 @@ diff:
 
 in index.html
 
-## A message shows only its time; the date is in the header above it
+## A message shows only its time, the date is in the header above it
 replace: <time data-time-update="true" data-time="${timestamp}"></time>
 with:    <time data-time-update="true" data-time-only="true" data-time="${timestamp}"></time>
 

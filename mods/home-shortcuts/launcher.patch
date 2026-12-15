@@ -1,11 +1,13 @@
 in dist/app.bundle.js
 
+## Pick up a change to the shortcut settings at once, not only at the next start
 after: ee.default.getSettings().then(function(t){e.forceSettings=t,
 insert:
     {{on}}&&["home.customization.keypress","home.customization.longpress"].forEach(function(k){
         SettingsObserver.observe(k,null,function(v){e.forceSettings[k]=v})
     }),
 
+## Holding a digit: Voicemail dials voicemail, None does nothing, an app opens as before
 after: key:"speedDial",value:function(e){var t=c.default.query("forceSettings"),n=t[y.default[3]];
 insert:
     var f={{on}}&&Array.isArray(n)&&n.find(function(s){return s.key===String(e)});

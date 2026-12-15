@@ -16,6 +16,7 @@ with:
 replace: this.imageList=this.wallpapers.querySelectorAll("img")
 with:    this.imageList=this.wallpapers.querySelectorAll(".wallpaper")
 
+## The error message says wallpaper, not sound
 replace: `Could not read sound file: ${
 with:    `Could not read wallpaper file: ${
 
@@ -61,5 +62,6 @@ in locales-obj/zh-CN.json
 before: {"$i":"save",
 insert: {"$i":"not-enough-storage","$v":"存储空间不足，无法保存壁纸"},
 
+## ... and the pages say the strings are newer, so the app doesn't keep its cached ones, though I should really take another look at this
 in *.html
 rewrite: newer_strings

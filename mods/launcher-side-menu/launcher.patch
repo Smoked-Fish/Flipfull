@@ -5,6 +5,7 @@
 
 in dist/app.bundle.js
 
+## Fill the menu with the picked apps instead of the stock ones
 after: n.generateItems=function(){
 insert:
     if(n.flipfullApps){
@@ -55,6 +56,7 @@ insert:
         ].forEach(function(k){SettingsObserver.observe(k[0],null,function(v){
             k[1](v),Array.isArray(AppStore.apps)&&n.generateItems()})})),
 
+## Options on an app in the menu: Open here first / Stop opening here, and Uninstall as before
 replace:
     n.isCurrentItemUninstallable){
         var t=[{id:"uninstall",callback:function(){n.focusItem(n.state.currentIndex);
@@ -67,29 +69,36 @@ with:
             var e=n.state.items[n.state.currentIndex];(0,U.uninstallApp)(e,e.displayName)}});
         v.default.request("showOptionMenu",{options:t})}break;
 
+## ... and the Options softkey for every app
 replace: right:this.isCurrentItemUninstallable?"options":""
 with:    right:this.isCurrentItemUninstallable||this.flipfullOn?"options":""
 
+## Look as last time from the start, so the stock menu doesn't flash up
 prepend:
     try{{{on}}&&((function(l){document.documentElement.classList.toggle("flipfull-no-side-menu","off"===l||"hidden"===l);document.documentElement.classList.toggle("flipfull-hidden-side-menu","hidden"===l)})(localStorage.getItem("flipfullSideMenu")),document.documentElement.classList.add("flipfull-smooth-side-menu"))}catch(e){}
 
+## The clock doesn't redraw while the menu is open, so opening it stays smooth
 after:  key:"start",value:function(){var e=this,t=new Date;
 before: this.refresh(),
 insert: document.querySelector(".flipfull-smooth-side-menu .panel-sidemenu--opened")||
 
+## ... and redraws when it closes
 after:  key:"exit",value:function(){this.isActive=!1,v.default.request("closeSheet","sidemenu")
 before: }
 insert: ,this.flipfullOn&&v.default.request("Clock:forcedRefresh")
 
 in dist/app.style.css
 
+## The icons move a moment after the menu opens, and the home screen doesn't slide twice
 append:
 
     .flipfull-smooth-side-menu .sidemenuItem__icon{transition-delay:.067s}.flipfull-smooth-side-menu:not(.flipfull-hidden-side-menu) #main-view{transition-delay:0s,.067s}.flipfull-smooth-side-menu:not(.flipfull-hidden-side-menu) .app-workspace.panel-sidemenu--opened #main-view{transition:none}
 
+## Off or hidden: the clock and carrier name are centered. Hidden: the menu shows only while open.
 append:
 
     .flipfull-no-side-menu .ClockComponent,.flipfull-no-side-menu #simcard-info{margin-left:0}
     .flipfull-hidden-side-menu .Sidemenu{opacity:0}.flipfull-hidden-side-menu .panel-sidemenu--opened .Sidemenu{opacity:1}.flipfull-hidden-side-menu .app-workspace.panel-sidemenu--opened #main-view{opacity:.5;transform:translateX(17rem);transition-duration:.4s}
 
+## The stock styles place up to 6 icons; 7 and 8 get smaller ones so the column fits
 rewrite: seven_and_eight_places

@@ -1,5 +1,6 @@
 in js/hardware_buttons.js
 
+## Holding a volume key: FlipfullMedia.hold skips a track while music plays with the phone closed
 after:  .prototype.repeat=function(){
 before: this.repeating=!0,this.repeatCount++,
 insert: if(!this.repeating&&window.FlipfullMedia&&window.FlipfullMedia.hold(this.direction))return void(this.repeating=!0);

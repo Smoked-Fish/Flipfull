@@ -1,3 +1,4 @@
+## Take the ads out of the code
 in js/bind.js
 rewrite: music_bind
 
@@ -14,6 +15,7 @@ rewrite: music_css
 in manifest*.webmanifest
 rewrite: no_ads_dependency
 
+## Leave out the ads code, and stock files nothing uses
 leave out:
     js/ads/kaiads.v5.min.js
     .KaiAds.appinfo.json

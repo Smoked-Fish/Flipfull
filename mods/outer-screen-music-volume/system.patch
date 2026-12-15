@@ -1,5 +1,6 @@
 in js/hardware_buttons.js
 
+## Lighting the screen: remember it was off (for play-pause-button), and let FlipfullMedia have the key
 replace:
     turnscreenOnHandle=function(e){
         this.browserKeyEventManager.screenOff()&&(
@@ -11,6 +12,7 @@ with:
             !(window.FlipfullMedia&&FlipfullMedia.passKey(e))&&(
 
 
+## A key that FlipfullMedia lets through isn't dropped because the screen is off
 after:  if(this.qdProcess(e,s),this.browserKeyEventManager.screenOff()
 before: )return
 insert: &&!(window.FlipfullMedia&&FlipfullMedia.passKey(e))

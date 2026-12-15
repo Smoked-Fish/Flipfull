@@ -1,5 +1,6 @@
 in elements/display.html
 
+## Settings > Display > Sub-screen timeout, which writes flipfull.subscreen.timeout
 diff:
 +        <li role="menuitem" id="flipfull-subscreen-timeout">
 +          <span>Sub-screen timeout</span>
@@ -20,6 +21,7 @@ diff:
 
 in js/panels/display/panel.js
 
+## ... shown while this is on
 diff:
 +        panel.querySelector('#flipfull-subscreen-timeout').classList.toggle('hidden', !({{on}}));
          listElements = panel.querySelectorAll('li');

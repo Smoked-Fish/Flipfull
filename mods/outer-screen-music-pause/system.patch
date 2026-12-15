@@ -1,5 +1,6 @@
 in js/hardware_buttons.js
 
+## Make the quick access button pause or play music while the phone is closed
 replace:
     if(clearTimeout(this.qdTimer),this.qdCount++,
         this.qdTimer=setTimeout(()=>{var e;

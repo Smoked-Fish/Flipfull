@@ -2,11 +2,13 @@
 
 in js/hardware_buttons.js
 
+## Favorite contacts (released): doesn't open favorites over the GBA app
 after:
     case"favoritecontacts-button-release":var s=Service.query("getTopMostWindow").manifestUrl;
     if(-1<s.indexOf("mmitest")||
 insert: -1<s.indexOf("retro.localhost")||
 
+## Messages (pressed): doesn't open Messages over the GBA app
 replace:
     else if(this.hardwareButtons.shouldLaunchApp()){var s=Service.query("getTopMostWindow").manifestUrl;
     if(s&&(-1<s.indexOf("sms.localhost")||
@@ -14,6 +16,7 @@ with:
     else if(this.hardwareButtons.shouldLaunchApp()){var s=Service.query("getTopMostWindow").manifestUrl;
     if(s&&(-1<s.indexOf("retro.localhost")||-1<s.indexOf("sms.localhost")||
 
+## Messages (released): the same
 replace: case"sms-button-release":if(this.hardwareButtons.shouldLaunchApp()){
 with:
     case"sms-button-release":if(

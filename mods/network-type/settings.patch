@@ -1,5 +1,6 @@
 in js/panels/carrier_detail/panel.js
 
+## Show the preferred network type in a SIM's details, which the carrier's setting hides
 diff:
 +        if ({{on}}) {
 +          elements.networkType.classList.remove('hidden');

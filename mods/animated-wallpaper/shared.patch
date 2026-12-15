@@ -1,4 +1,5 @@
 in js/utils/media/image_utils.js
 
+## GIFs keep their animation, instead of coming back as the resized first frame
 replace: return t===g&&r===u?o:n(e)
 with:    return t===g&&r===u&&e.type!==a.GIF?o:n(e)

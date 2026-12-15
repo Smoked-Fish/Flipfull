@@ -1,5 +1,6 @@
 in dist/app.bundle.js
 
+## Tick every second instead of every minute
 after:  this.timer=setTimeout(function(){e.start()},
 before: 1e3*(60-t.getSeconds()))
 insert: {{on}}?1020-t.getMilliseconds():

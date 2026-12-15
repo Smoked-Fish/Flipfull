@@ -1,5 +1,6 @@
 in dist/app.bundle.js
 
+## Don't start KaiOS's event logger
 before:
     SettingsObserver.observe("metrics.type",null,function e(t){
         if("jio"===t)LazyLoader.load(["../js/app_usage_data.js","../js/app_usage_metrics.js","../js/telemetry.js"],

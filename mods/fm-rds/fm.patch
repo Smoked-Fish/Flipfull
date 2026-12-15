@@ -2,25 +2,30 @@
 
 in index.html
 
+## Load radio.css and radio.js
 diff:
      <link rel="stylesheet" href="style/fm.css" type="text/css">
 +    <link rel="stylesheet" href="flipfull/radio.css" type="text/css">
 +    <script defer="" src="flipfull/radio.js"></script>
 
+## The RDS text, under the frequency
 diff:
 +          <div id="ff-rds" aria-live="polite"><div id="ff-ps"></div><div id="ff-rt"></div></div>
            <div id="recorder-timer" class="recorder-timer hidden">
 
 in locales-obj/*.json
 
+## The Options menu's Appearance item, in every language the app has
 rewrite: appearance_label
 
 in js/startup.js
 
+## Set up before the stock app draws its first frequency
 replace: FMRadio.init();
 with:    window.FlipfullRadio&&FlipfullRadio.init(),FMRadio.init();
 
 in js/cache_restore.js
 
+## A new cache version, so the app doesn't start from the stock page it cached, redundant but maybe I added this for a reason
 replace: window.HTML_CACHE_VERSION = '4';
 with:    window.HTML_CACHE_VERSION = '4-ff2';

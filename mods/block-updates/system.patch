@@ -1,5 +1,6 @@
 in js/fota/fotaJs_Loader.js
 
+## Don't start the system updater (FOTA)
 diff:
  
 -fotaLoader.init();

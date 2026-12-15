@@ -1,5 +1,6 @@
 in js/keypad.js
 
+## Voice input dictates with KaiVA: voice_input.js takes the place of the stock _startVoiceInput (so it works in text fields)
 splice from: Keypad.prototype._startVoiceInput=function(){
 up to: Keypad.prototype._clearAllTimers=
 with file: voice_input.js

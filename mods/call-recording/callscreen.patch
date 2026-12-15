@@ -2,6 +2,7 @@
 
 in index.html
 
+## Load flipfull_callrec.js before the stock recorder
 diff:
 +    <script defer="" type="application/javascript" src="/js/flipfull_callrec.js"></script>
      <script defer="" type="application/javascript" src="/js/call_recording.js"></script>

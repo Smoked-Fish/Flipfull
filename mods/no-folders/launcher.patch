@@ -1,5 +1,6 @@
 in dist/app.bundle.js
 
+## Leave the two folders out of the app list. Turned off again, the folders the list had come back.
 replace: X=X.concat(JSON.parse(i)||(n<=256?[]:r))
 with:
     X=X.concat(
@@ -14,5 +15,6 @@ with:
             return s||d
         }(JSON.parse(i),n<=256?[]:r))
 
+## Apps aren't sorted into Games and Utilities
 replace: J=256===n?["Carrier"]:["Games","Carrier","Utilities"]
 with:    J=256===n||{{on}}?["Carrier"]:["Games","Carrier","Utilities"]
