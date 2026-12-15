@@ -107,7 +107,7 @@ for s in "${SERVICES[@]}"; do
     sed -i "s#'\.\./\.\./\.\./\.\./common/client/src/#'../../../api-daemon/common/client/src/#" "$gen"
     "$ESBUILD" "$HERE/client/$3.js" --bundle --minify --preserve-symlinks --format=iife --target=firefox123 \
         --charset=utf8 --legal-comments=none --log-level=warning \
-        --banner:js="// Built by src/remote/build.sh from src/remote/client/$3.js. Do not edit." \
+        --banner:js="// Built by src/daemons/build.sh from src/daemons/client/$3.js. Do not edit." \
         --outfile="$UI/remote/$3.js"
 done
 

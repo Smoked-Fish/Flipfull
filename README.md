@@ -26,7 +26,7 @@ From the repo (Python 3.10 or newer):
 | `src/stock-apps/<firmware>/<app>/` | the stock apps the patches are made to, per firmware                                                                      |
 | `src/apps/<name>/`                 | Flipfull's own apps (the Flipfull app, the modified KaiVA, the GBA app)                                                   |
 | `src/build/`                       | the build: reads `mods/`, writes the overlays and `userinit/`                                                             |
-| `src/remote/`                      | the Rust services that run under api-daemon                                                                               |
+| `src/daemons/`                     | the Rust services that run under api-daemon                                                                               |
 | `src/native/`                      | small native tools (keystate, the FM RDS hooks)                                                                           |
 | `userinit/`                        | what goes on the phone, in /data/local/userinit; the build adds `features.ini`, `steps/`, `etc/`, `overlays/` and `apps/` |
 

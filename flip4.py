@@ -1,21 +1,20 @@
-"""Build Flipfull and manage it on the phone from the PC.
-
-    python flip4.py show [MOD ...]       the mods (mods/), or each change a mod makes as a diff
-    python flip4.py build [target ...]   rebuild overlays + apps into userinit/ from mods/ and src/apps/
-    python flip4.py install [--restart]  put userinit/ on the phone (builds first)
-    python flip4.py release [DIR]        a zip anyone with a rooted phone can install, minified
-    python flip4.py features             the features, and which are on
-    python flip4.py on ID... [--restart] turn features on (off: the same)
-    python flip4.py status               what is installed, mounted and running
-    python flip4.py resume [--reboot]    run at boot again after crash-loop protection turned it off
-    python flip4.py restart [app ...]    restart the UI with what waits for it, or just those apps
-    python flip4.py mon NAME...          memory and CPU of processes, every second
-    python flip4.py removable [...]      pick which preloaded apps can be uninstalled
-    python flip4.py google-client [FILE] use your own Google sign-in client
-    python flip4.py install-app ZIP      install a local application.zip as an app
-    python flip4.py backup [DIR]         copy contacts, messages, settings, app data to the PC
-    python flip4.py restore DIR          put a backup back on the phone
-    python flip4.py uninstall [--reboot] remove everything; the phone boots stock
+"""
+python flip4.py show [MOD ...]       the mods (mods/), or each change a mod makes as a diff
+python flip4.py build [target ...]   rebuild overlays + apps into userinit/ from mods/ and src/apps/
+python flip4.py install [--restart]  put userinit/ on the phone (builds first)
+python flip4.py release [DIR]        a zip anyone with a rooted phone can install, minified
+python flip4.py features             the features, and which are on
+python flip4.py on ID... [--restart] turn features on (off: the same)
+python flip4.py status               what is installed, mounted and running
+python flip4.py resume [--reboot]    run at boot again after crash-loop protection turned it off
+python flip4.py restart [app ...]    restart the UI with what waits for it, or just those apps
+python flip4.py mon NAME...          memory and CPU of processes, every second
+python flip4.py removable [...]      pick which preloaded apps can be uninstalled
+python flip4.py google-client [FILE] use your own Google sign-in client
+python flip4.py install-app ZIP      install a local application.zip as an app
+python flip4.py backup [DIR]         copy contacts, messages, settings, app data to the PC
+python flip4.py restore DIR          put a backup back on the phone
+python flip4.py uninstall [--reboot] remove everything; the phone boots stock
 """
 import argparse
 import contextlib

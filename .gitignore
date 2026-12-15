@@ -21,8 +21,8 @@ system_apps/
 icons/
 src/bootanim/
 scripts/
-src/remote/api-daemon
-src/remote/Cargo.lock
-src/remote/*/service.json
-src/remote/*/src/generated/
-src/remote/*/client/generated/
+src/daemons/api-daemon
+src/daemons/Cargo.lock
+src/daemons/*/service.json
+src/daemons/*/src/generated/
+src/daemons/*/client/generated/
