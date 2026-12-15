@@ -117,13 +117,38 @@ def detail(m, overlays, fw, c):
         if app in m.files:
             files = sorted(p.relative_to(m.files[app]).as_posix() for p in m.files[app].rglob("*") if p.is_file())
             print(c.head(f"{app}: adds ") + f"(mods/{m.id}/{app}.files/) " + " ".join(files))
-    for stage in m.stages():
-        print(c.head(f"\nruns at {stage}: ") + f"mods/{m.id}/{stage}.sh")
-    for name in ("prefs.js", "autoconfig.js", "blocked.hosts"):
-        if m.has(name):
-            print(c.head(f"\n{name}: ") + f"mods/{m.id}/{name}")
+    where = placements(m)
+    if where:
+        print(c.head("\nWhere its files go:"))
+        for src, dst, what in where:
+            print(f"  {src:28} -> {dst}")
+            print(c.dim(f"  {'':28}    {what}"))
     print()
 
+def placements(m):
+    out = []
+    for app in sorted(set(m.changes()) | set(m.overlays())):
+        how = "patched into" if app in m.changes() else "uses mods/_common's changes in"
+        names = [n for n in (f"{app}.patch", f"{app}.files/") if (m.folder / n.rstrip("/")).exists()]
+        out.append((" + ".join(names) or f"(overlays = {app} in mod.ini)",
+                    f"userinit/overlays/{app}/<firmware>/application.zip",
+                    f"{how} the {app} app, bind-mounted over the stock {app} app at boot"))
+    for stage in m.stages():
+        out.append((f"{stage}.sh", f"userinit/steps/{stage}/{m.id}.sh",
+                    "run early in each boot, before the UI starts, and when the mod is switched on"
+                    if stage == "post-fs-data" else "run at each boot once the phone has started"))
+    if m.has("prefs.js"):
+        out.append(("prefs.js", f"userinit/etc/prefs.d/{m.id}.js",
+                    "its user_pref lines go in Flipfull's block of the Gecko profile's user.js"))
+    if m.has("autoconfig.js"):
+        out.append(("autoconfig.js", f"userinit/etc/autoconfig.d/{m.id}.js",
+                    "joined into the autoconfig file Gecko runs at startup"))
+    if m.has("blocked.hosts"):
+        out.append(("blocked.hosts", f"userinit/etc/hosts.d/{m.id}.hosts",
+                    "joined with the other on mods' lists into a hosts file mounted over /system/etc/hosts"))
+    if (m.folder / "etc").is_dir():
+        out.append(("etc/", f"userinit/etc/{m.id}/", "read by its scripts as $USERINIT/etc/" + m.id + "/"))
+    return out
 
 def stock_texts(zip_path, overlay, mod):
     with zipfile.ZipFile(zip_path) as z:

@@ -18,6 +18,7 @@ leave out:              stock files (globs) left out of the app
 
 import importlib.util
 import re
+import sys
 from pathlib import Path
 
 from .edits import Add, BuildError, Hunk, Patch, Rewrite, Splice
@@ -235,6 +236,10 @@ def load_python(path, mod_id):
         name = f"mods_{mod_id.replace('-', '_')}_{path.stem}"
         spec = importlib.util.spec_from_file_location(name, path)
         module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        writes, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+        try:
+            spec.loader.exec_module(module)
+        finally:
+            sys.dont_write_bytecode = writes
         _modules[path] = module
     return _modules[path]

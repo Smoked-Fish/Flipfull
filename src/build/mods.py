@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import patchfile
-from .edits import BuildError, Overlay
+from .edits import BuildError, Overlay, Splice
 from .paths import MODS, ROOT, STOCK, USERINIT
 
 COMMON = "_common"
@@ -120,7 +120,41 @@ def read_mod(mid, section):
     for files in sorted(folder.glob("*.files")):
         if files.is_dir():
             mod.files[files.name[:-len(".files")]] = files
+    check_names(mod)
     return mod
+
+NAMES = {
+    "mod.ini": "its title, description and settings",
+    "post-fs-data.sh": "runs early in the boot",
+    "boot-completed.sh": "runs once the phone has started",
+    "prefs.js": "Gecko prefs",
+    "autoconfig.js": "Gecko autoconfig",
+    "blocked.hosts": "hosts to block",
+    "etc": "files its scripts use (a folder)",
+    "<app>.patch": "changes to the stock app <app>",
+    "<app>.files": "files added to the stock app <app> (a folder)",
+    "<app>.py": "functions <app>.patch rewrites with",
+}
+
+def check_names(mod):
+    spliced = {e.source.name for edits in mod.edits.values() for e in edits if isinstance(e, Splice)}
+    unknown = []
+    for p in sorted(mod.folder.iterdir()):
+        name, stem = p.name, p.name.split(".")[0]
+        if name == "__pycache__":
+            continue
+        if p.is_dir():
+            ok = name == "etc" or (name.endswith(".files") and stem != "")
+        else:
+            ok = (name in NAMES and name != "etc") or name in spliced \
+                 or name.endswith(".patch") or (name.endswith(".py") and stem in mod.edits)
+        if not ok:
+            unknown.append(name + "/" * p.is_dir())
+    if unknown:
+        known = "\n".join(f"      {n + '/' * NAMES[n].endswith('(a folder)'):20} {d}" for n, d in NAMES.items())
+        raise BuildError(f"mods/{mod.id}/: the build doesn't know {', '.join(unknown)}. "
+                         f"A mod's folder holds:\n{known}\n"
+                         f"    (and a file a patch splices in with `with file:`)")
 
 
 def read_ini(path, mid):
