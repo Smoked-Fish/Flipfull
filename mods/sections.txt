@@ -6,6 +6,7 @@ Privacy and Updates
     ad-block
     block-telemetry
     tracker-block
+    mozilla-push
 
 Home Screen
     home-shortcuts
