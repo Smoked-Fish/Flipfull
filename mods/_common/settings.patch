@@ -2,6 +2,7 @@
 
 in index.html
 
+## The Home Screen Settings entry, after Display
 diff:
                <a id="menuItem-display" class="menu-item" href="#display" data-l10n-id="display">Display</a>
              </li>
@@ -11,6 +12,7 @@ diff:
 
 in js/panels/root/panel.js
 
+## ... shown while one of those mods is on
 diff:
          RootManager.init();
 +        panel.querySelector('#menuItem-homeScreen').parentNode.classList.toggle('hidden', !({{on:home-shortcuts}}||{{on:launcher-side-menu}}||{{on:app-switcher}}));

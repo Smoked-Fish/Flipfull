@@ -28,18 +28,67 @@ xul_stock() {
     esac
 }
 
-mem_read() { dd if="/proc/$PID/mem" bs=2 skip=$(( ($1 >> 1) & 0x7fffffff )) count=$(($2 / 2)) 2>/dev/null | od -An -tx1 | tr -d ' \n'; }
+# sh's arithmetic is 32-bit, hence the masks
+mem_dd() { dd if="/proc/$PID/mem" bs=2 skip=$(( ($1 >> 1) & 0x7fffffff )) count=$(($2 / 2)); }
 mem_write() { dd of="/proc/$PID/mem" bs=2 seek=$(( ($1 >> 1) & 0x7fffffff )) conv=notrunc 2>/dev/null; }
+table_write() { dd of="/proc/$PID/mem" bs=4 seek=$(( ($1 >> 2) & 0x3fffffff )) conv=notrunc 2>/dev/null; }
 # libxul's code is in the file 0x1000 below its address, its data 0x3000 below
-xul_read() { dd if="$XUL" bs=2 skip=$(( ($1 - $3) >> 1 )) count=$(($2 / 2)) 2>/dev/null | od -An -tx1 | tr -d ' \n'; }
+xul_dd() { dd if="$XUL" bs=2 skip=$(( ($1 - $3) >> 1 )) count=$(($2 / 2)); }
 
-le32() {
-    printf "\\$(printf %03o $(($1 & 255)))\\$(printf %03o $(($1 >> 8 & 255)))"
-    printf "\\$(printf %03o $(($1 >> 16 & 255)))\\$(printf %03o $(($1 >> 24 & 255)))"
+# fm_callbacks[8-31] in b2g and in the file, then the ps.bin, rt.bin and gate regions in b2g and in the file
+regions() {
+    {
+        mem_dd $((BASE + TABLE + 32)) 96
+        xul_dd $((TABLE + 32)) 96 0x3000
+        for _r in "$PS_AT 144" "$RT_AT 208" "$GATE 2"; do
+            set -- $_r
+            mem_dd $((BASE + $1)) "$2"
+            xul_dd "$1" "$2" 0x1000
+        done
+    } 2>/dev/null | od -An -v -tx1
 }
 
-entry() { echo $((BASE + TABLE + $1 * 4)); }
-set_entry() { le32 $((BASE + $2)) | mem_write "$(entry "$1")"; }
+# prints done, bad WHY, or patch TABLE HOOKS: the new fm_callbacks[8-31] and [9-10] as printf escapes
+CHECK='
+function hex(s,    i, v) {
+    for (i = 1; i <= length(s); i++)
+        v = v * 16 + index("0123456789abcdef", substr(s, i, 1)) - 1
+    return v
+}
+function bytes(at, n) { return substr(h, at * 2 + 1, n * 2) }
+function word(at,    s) {
+    s = bytes(at, 4)
+    return hex(substr(s, 7, 2) substr(s, 5, 2) substr(s, 3, 2) substr(s, 1, 2))
+}
+function le32(v,    i, out) {
+    v = v % 4294967296
+    for (i = 0; i < 4; i++) {
+        out = out sprintf("\\%03o", v % 256)
+        v = int(v / 256)
+    }
+    return out
+}
+{ for (i = 1; i <= NF; i++) h = h $i }
+END {
+    if (length(h) != 1800) { print "bad couldn\047t read libxul"; exit }
+    if (bytes(896, 2) == "00bf") { print "done"; exit }
+    base = hex(base)
+    k = split(over, n, " ")
+    for (j = 1; j <= k; j++) {
+        at = (n[j] - 8) * 4
+        if (word(at) != (base + word(96 + at)) % 4294967296) { print "bad fm_callbacks[" n[j] "] isn\047t stock"; exit }
+        stub[n[j]] = 1
+    }
+    split("192 144 " ps " 480 208 " rt " 896 2 " gate, r, " ")
+    for (j = 1; j <= 9; j += 3)
+        if (bytes(r[j], r[j + 1]) != bytes(r[j] + r[j + 1], r[j + 1])) {
+            printf "bad libxul\047s code at %x isn\047t stock\n", r[j + 2]
+            exit
+        }
+    for (e = 8; e <= 31; e++)
+        table = table le32((e in stub) ? base + scan : word((e - 8) * 4))
+    print "patch", table, le32(base + rt + 1) le32(base + ps + 1)
+}'
 
 fm_rds() {
     PID=
@@ -64,35 +113,29 @@ fm_rds() {
     fi
     BASE=$((0x$_base))
 
-    if [ "$(mem_read $((BASE + GATE)) 2)" = 00bf ]; then
-        log "b2g ($PID) already has RDS"
-        return 0
-    fi
-
-    for _n in $OVER; do
-        _want=$(xul_read $((TABLE + _n * 4)) 4 0x3000 | sed 's/\(..\)\(..\)\(..\)\(..\)/0x\4\3\2\1/')
-        if [ "$(mem_read "$(entry "$_n")" 4)" != "$(le32 $((BASE + _want)) | od -An -tx1 | tr -d ' \n')" ]; then
-            log "fm_callbacks[$_n] isn't stock in b2g ($PID) - RDS stays off"
-            return 0
-        fi
-    done
-    for _r in "$PS_AT 144" "$RT_AT 208" "$GATE 2"; do
-        set -- $_r
-        if [ "$(mem_read $((BASE + $1)) "$2")" != "$(xul_read "$1" "$2" 0x1000)" ]; then
-            log "libxul's code at $(printf %x "$1") isn't stock in b2g ($PID) - RDS stays off"
-            return 0
-        fi
-    done
+    _out=$(regions | awk -v base="$_base" -v over="$OVER" -v scan=$SCAN_NEXT -v ps=$PS_AT -v rt=$RT_AT \
+        -v gate=$GATE "$CHECK")
+    case $_out in
+        done)
+            log "b2g ($PID) already has RDS"
+            return 0 ;;
+        "patch "*)
+            set -- $_out ;;
+        *)
+            _out=${_out#bad }
+            [ -n "$_out" ] || _out="couldn't check libxul"
+            log "$_out in b2g ($PID) - RDS stays off"
+            return 0 ;;
+    esac
 
     # the callbacks leave the stubs before the hooks go over them, and use the hooks once they're there
-    for _n in $OVER; do set_entry "$_n" $SCAN_NEXT; done
+    printf "$2" | table_write $((BASE + TABLE + 32))
     mem_write $((BASE + PS_AT)) < "$HOOKS/ps.bin"
     mem_write $((BASE + RT_AT)) < "$HOOKS/rt.bin"
-    set_entry 10 $((PS_AT | 1))
-    set_entry 9 $((RT_AT | 1))
+    printf "$3" | table_write $((BASE + TABLE + 36))
     printf '\000\277' | mem_write $((BASE + GATE))
 
-    if [ "$(mem_read $((BASE + GATE)) 2)" = 00bf ]; then
+    if [ "$(mem_dd $((BASE + GATE)) 2 2>/dev/null | od -An -tx1 | tr -d ' \n')" = 00bf ]; then
         log "RDS on for b2g ($PID)"
     else
         log "writing to b2g ($PID) failed - RDS stays off"

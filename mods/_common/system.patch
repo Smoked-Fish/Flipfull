@@ -3,12 +3,29 @@
 
 in index.html
 
+## Load flipfull_system.js in the system app
 diff:
      <script defer="" src="js/external_screen_manager.js"></script>
 +    <script defer="" src="js/flipfull_system.js"></script>
 
 in index_remote.html
 
+## ... and on the outer screen
 diff:
      <script defer="" src="remote/dist/app.bundle.js"></script>
 +    <script defer="" src="js/flipfull_system.js"></script>
+
+# TCL's eSIM after-sales server asks for 127.0.0.1:8612, but Gecko listens on every address, so anyone
+# on the same Wi-Fi could send it clear-profile, which deletes the eSIM profiles
+
+in index.html
+
+## TCL's eSIM after-sales server doesn't start
+diff:
+-    <script defer="" src="js/esim_after_sales_server.js"></script>
+-    <script defer="" src="js/init_esim_after_sales_server.js"></script>
+
+## ... and its scripts are left out
+leave out:
+    js/esim_after_sales_server.js
+    js/init_esim_after_sales_server.js

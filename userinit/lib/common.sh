@@ -21,6 +21,16 @@ case ":$PATH:" in
     *) PATH=$PATH:$USERINIT/bin/bbx; export PATH ;;
 esac
 
+# a toybox command takes about 30 ms to start on the phone, the static busybox about 5
+BUSYBOX=$USERINIT/bin/busybox
+if [ -f "$USERINIT/bin/bbx/.installed" ] && [ ! "$BUSYBOX" -nt "$USERINIT/bin/bbx/.installed" ]; then
+    for _bb_cmd in awk basename cat chmod cmp cp cut dd dirname grep head ln md5sum mkdir mv od printf \
+        readlink rm rmdir sed sort stat tail touch tr uniq wc; do
+        eval "$_bb_cmd() { \"\$BUSYBOX\" $_bb_cmd \"\$@\"; }"
+    done
+    unset _bb_cmd
+fi
+
 die() {
     echo "error: $*" >&2
     exit 1

@@ -379,7 +379,7 @@ apps_prepare() {
 
     awk -v want=" $2 " -v loose=" $apps_loose " '
         BEGIN { print "[" }
-        /{/ { inside = 1; head = $0; block = ""; name = ""; next }
+        /[{]/ { inside = 1; head = $0; block = ""; name = ""; next }
         inside && !/"removable"/ {
             line = $0
             sub(/},?[ \t]*$/, "}", line)
@@ -515,10 +515,10 @@ cmd_setup() {
     mkdir -p "$CONFIG" "$STATE"
 
     chown -R root:root "$USERINIT"
-    find "$USERINIT" -type d -exec chmod 0711 {} \;
-    find "$USERINIT" -type f -exec chmod 0644 {} \;
+    find "$USERINIT" -type d -exec chmod 0711 {} +
+    find "$USERINIT" -type f -exec chmod 0644 {} +
     find "$USERINIT" -type f \( -name '*.sh' -o -path '*/bin/*' -o -path '*/remote/*/daemon' -o -name toolboxd \
-         -o -name flipfull \) -exec chmod 0755 {} \;
+         -o -name flipfull \) -exec chmod 0755 {} +
     [ -f "$GOOGLE_CLIENT" ] && chmod 0600 "$GOOGLE_CLIENT"
 
     publish || echo "error: couldn't write features.js in $(http_root)"
