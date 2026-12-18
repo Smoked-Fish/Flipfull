@@ -38,6 +38,7 @@
         case 'google-client': state.googleClient = f[1] === '-' ? '' : f[1]; break;
         case 'release-repo': state.releaseRepo = f[1]; break;
         case 'ui': state.ui = f[1] === 'yes'; break;
+        case 'ui-restart': state.uiRestart = f[1]; break;
         case 'setting': state.setting = f[1] === 'yes'; break;
         case 'apps-waiting': state.appsWaiting = f[1] === 'yes'; break;
         case 'feature':

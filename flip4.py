@@ -322,7 +322,7 @@ def cmd_resume(args):
 
 def cmd_restart(args):
     require_flipfull()
-    sys.exit(flipfull("restart", *(f"'{a}'" for a in args.apps), live=True))
+    sys.exit(flipfull("restart", *(["--full"] if args.full else []), *(f"'{a}'" for a in args.apps), live=True))
 
 
 def cmd_mon(args):
@@ -585,7 +585,8 @@ def main():
     rsm = sub.add_parser("resume", help="run at boot again after crash-loop protection turned the boot hook off")
     rsm.add_argument("--reboot", action="store_true")
     rt = sub.add_parser("restart", help="restart the phone's UI (b2g and api-daemon) with what waits for "
-                                        "it, in about 15 seconds, or only the named apps (launcher, settings, ...)")
+                                        "it, in about 10 seconds, or a few when only for the named apps. (system, launcher, settings)")
+    rt.add_argument("--full", action="store_true", help="restart b2g even when reloading the system app would do")
     rt.add_argument("apps", nargs="*", metavar="APP")
     ia = sub.add_parser("install-app", help="install a local application.zip on the phone")
     ia.add_argument("application", metavar="application.zip",

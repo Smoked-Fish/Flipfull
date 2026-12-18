@@ -17,8 +17,9 @@ removes Flipfull.
   flipfull status                 a summary to read (flip4.py status)
   flipfull log [LINES]            the boot log
   flipfull resume                 run at boot again after crash-loop protection turned the boot hook off
-  flipfull restart [APP...]       restart the UI (b2g and api-daemon, applying what waits for it),
-                                  or only those apps
+  flipfull restart [--full] [APP...]
+                                  restart the UI (b2g and api-daemon), or only those apps. When only system app features
+                                  and Gecko prefs wait, the system app reloads instead, unless --full
   flipfull reboot
   flipfull install-app ZIP        install an application.zip through api-daemon
   flipfull setup [--from DIR]     install or update from DIR, a copy of
@@ -48,6 +49,11 @@ GOOGLE_CLIENT=$CONFIG/google-client.json
 GOOGLE_REDIRECT=http://localhost/redirect/loginpages/redirect.html
 RELEASE_REPO=Smoked-Fish/Flipfull
 UPDATE_DIR=/data/local/tmp/flipfull-update
+RESTART_LOCK=$STATE/restart.lock
+RESTART_OUT=$STATE/restart.out
+BOOT_COMPLETED_DONE=$STATE/boot-completed.done
+COMPOSER_FREE='Removed composer client'
+COMPOSER_BUSY='previous client was not destroyed'
 
 # printf isn't built into the phone's sh, each one is a process
 availability() {
@@ -88,8 +94,11 @@ plan_state() {
         head="version ${v#"# "}|hook $hook|google-client $google|release-repo $RELEASE_REPO|setting $setting"
         head="$head|apps-waiting $waiting"
     fi
+
+    live=0
+    [ -S "$LIVE_SOCK" ] && [ -e "$BOOT_COMPLETED_DONE" ] && [ ! "$MANIFEST" -nt "$BOOT_COMPLETED_DONE" ] && live=1
     awk -f "$PLAN_AWK" -v mode="$1" -v choices="$CHOICES" -v services="$SERVICES_INI" -v boot="$BOOT_PLAN" \
-        -v avail="$STATE/avail" -v head="$head" "$REGISTRY"
+        -v avail="$STATE/avail" -v head="$head" -v live="$live" "$REGISTRY"
 }
 
 cmd_state() { plan_state state; }
@@ -161,26 +170,193 @@ restart_changed() {
     done
 }
 
+# Log can miss otherwise
+log_watch() {
+    : > "$3"
+    command -v timeout >/dev/null 2>&1 || return 0
+    timeout "$2" logcat -b main -T "$(date +'%m-%d %H:%M:%S.000')" -m 1 -e "$1" </dev/null >"$3" 2>/dev/null &
+}
+
+logged() { grep -qF "$1" "$2" 2>/dev/null; }
+
+b2g_stop() {
+    B2G_WAS_UP=0
+    [ "$(getprop init.svc.b2g)" = running ] && B2G_WAS_UP=1
+    log_watch "$COMPOSER_FREE" 10 "$RESTART_LOCK/composer-free"
+    stop b2g
+    svc_wait b2g stopped 200
+    # init kills its content processes too, they can take a moment longer
+    _i=0
+    while [ -n "$(pids_of b2g)" ] && [ $_i -lt 50 ]; do
+        sleep 0.1
+        _i=$((_i + 1))
+    done
+    STOPPED=$(uptime_cs)
+}
+
+b2g_start() {
+    until [ $B2G_WAS_UP = 0 ] || logged "$COMPOSER_FREE" "$RESTART_LOCK/composer-free"; do
+        if [ $(($(uptime_cs) - STOPPED)) -ge 500 ]; then
+            echo "the display composer didn't say it let go of the screen, starting b2g anyway"
+            break
+        fi
+        sleep 0.2
+    done
+    log_watch "$COMPOSER_BUSY" 12 "$RESTART_LOCK/composer-busy"
+    STARTED=$(uptime_cs)
+    start b2g
+    svc_wait b2g running 50
+    _n=0
+    # init ignores a start while b2g is still stopping, which leaves the screen black
+    while [ "$(getprop init.svc.b2g)" != running ]; do
+        if [ $_n -ge 3 ]; then
+            echo "error: b2g didn't start"
+            return 1
+        fi
+        echo "b2g didn't start, starting it again"
+        svc_wait b2g stopped 50
+        start b2g
+        svc_wait b2g running 50
+        _n=$((_n + 1))
+    done
+}
+
+# the composer waits up to 5 seconds for the old b2g's client before it turns the new b2g away
+b2g_refused() {
+    while [ $(($(uptime_cs) - STARTED)) -lt 800 ]; do
+        logged "$COMPOSER_BUSY" "$RESTART_LOCK/composer-busy" && return 0
+        sleep 0.5
+    done
+    logged "$COMPOSER_BUSY" "$RESTART_LOCK/composer-busy"
+}
+
+# starts api-daemon and b2g if the restart ($1) ends, or takes two minutes, before it has
+ui_watchdog() {
+    _i=0
+    while kill -0 "$1" 2>/dev/null && [ $_i -lt 120 ]; do
+        sleep 1
+        _i=$((_i + 1))
+    done
+    for _s in api-daemon b2g; do
+        [ "$(getprop "init.svc.$_s")" = running ] && continue
+        start "$_s"
+        echo "the UI restart stopped before it started $_s again, started it"
+    done
+}
+
+# b2g sets sys.boot_completed as it starts
+boot_completed_wait() {
+    if ! hook_file >/dev/null; then
+        ui_up
+        sh "$USERINIT/run.sh" boot-completed
+        return
+    fi
+    _i=0
+    until [ -e "$BOOT_COMPLETED_DONE" ]; do
+        if [ $_i -eq 75 ] && [ "$(getprop init.svc.userinit_bootcompleted)" != running ]; then
+            echo "the boot hook didn't run the boot-completed stage, running it here"
+            sh "$USERINIT/run.sh" boot-completed
+            return
+        elif [ $_i -ge 300 ]; then
+            echo "the boot-completed stage hasn't finished after a minute, not waiting for it"
+            return
+        fi
+        sleep 0.2
+        _i=$((_i + 1))
+    done
+}
+
+restart_kind() {
+    plan_state state | awk -F '\t' '
+        $1 == "ui-restart" { kind = $2 }
+        $1 == "apps-waiting" && $2 == "yes" { apps = 1 }
+        END { print apps ? "full" : kind }'
+}
+
+
+ui_reload() {
+    t0=$(uptime_cs)
+    now=$(plan)
+    echo "reloading the phone's system app, which is all the changes need"
+    was=$(live_ask ping)
+    case $was in
+        "ok "*) ;;
+        *) echo "the system app didn't answer"; return 1 ;;
+    esac
+    publish "$now" || echo "error: couldn't write features.js in $(http_root)"
+    prefs_apply live "$now"
+    r=$(live_ask prefs)
+    case $r in
+        ok*) ;;
+        *) echo "error: the system app didn't set the Gecko prefs: ${r:-no answer}"; return 1 ;;
+    esac
+    r=$(live_ask reload)
+    case $r in
+        ok*) ;;
+        busy*) echo "error: ${r#busy }, restart the phone's UI after it"; return 2 ;;
+        *) echo "the system app didn't reload: ${r:-no answer}"; return 1 ;;
+    esac
+    # the new one answers with when it started
+    _i=0
+    until r=$(live_ask ping) && [ "${r#ok }" != "$r" ] && [ "$r" != "$was" ]; do
+        if [ $_i -ge 100 ]; then
+            echo "the system app didn't come back"
+            return 1
+        fi
+        sleep 0.2
+        _i=$((_i + 1))
+    done
+    echo "$now" > "$BOOT_PLAN"
+    echo "the phone's UI restarted in $(secs $(($(uptime_cs) - t0)))"
+}
+
+# full ($1) restarts b2g even when reloading the system app would do
 ui_restart() {
+    if [ "$1" != full ] && [ "$(restart_kind)" = light ]; then
+        ui_reload
+        case $? in
+            0) return 0 ;;
+            2) return 1 ;;
+        esac
+        echo "restarting b2g instead"
+    fi
+    ui_restart_full
+}
+
+ui_restart_full() {
+    t0=$(uptime_cs)
     now=$(plan)
     echo "restarting the phone's UI"
-    stop b2g
-    svc_wait b2g stopped
-    api_daemon_restart ui_apply "$now"
-    start b2g
-    svc_wait b2g running
-    # init ignores a start while b2g is still stopping, which leaves the screen black
-    if [ "$(getprop init.svc.b2g)" != running ]; then
-        echo "b2g didn't start, starting it again"
-        svc_wait b2g stopped
-        start b2g
-        svc_wait b2g running
+    sh "$USERINIT/flipfull" ui-watchdog $$ </dev/null >>"$USERINIT/run.log" 2>&1 &
+    dog=$!
+    b2g_stop
+    stop api-daemon
+    svc_wait api-daemon stopped
+    t1=$(uptime_cs)
+    echo "stopped b2g and api-daemon in $(secs $((t1 - t0)))"
+    rm -f "$STATE/avail" "$BOOT_COMPLETED_DONE"
+    limit 60 sh "$USERINIT/flipfull" ui-apply "$now"
+    [ $? = 124 ] && echo "error: applying the changes took over a minute, stopped it"
+    echo "applied the changes in $(secs $(($(uptime_cs) - t1)))"
+    # b2g doesn't wait for api-daemon to be ready, it connects once it is
+    start api-daemon
+    b2g_start || return 1
+    kill "$dog" 2>/dev/null
+    echo "started b2g, $(secs $((STARTED - STOPPED))) after it stopped"
+    boot_completed_wait
+    if b2g_refused; then
+        echo "the display composer turned b2g away and the screen stayed black, starting b2g again"
+        sh "$USERINIT/flipfull" ui-watchdog $$ </dev/null >>"$USERINIT/run.log" 2>&1 &
+        dog=$!
+        b2g_stop
+        rm -f "$BOOT_COMPLETED_DONE"
+        b2g_start || return 1
+        kill "$dog" 2>/dev/null
+        boot_completed_wait
     fi
-    needs_apply boot-completed "$now"
-    rm -f "$STATE/avail"
-    cached_availability
+    # the boot-completed stage did this, unless it ran out of time
     apps_finish
-    echo "the phone's UI restarted"
+    echo "the phone's UI restarted in $(secs $(($(uptime_cs) - t0)))"
 }
 
 ui_apply() {
@@ -190,11 +366,54 @@ ui_apply() {
     needs_apply ui "$1"
 }
 
-cmd_restart() {
-    [ $# -eq 0 ] || exec sh "$USERINIT/tools/restart.sh" "$@"
+ui_restart_worker() {
+    take_lock "$RESTART_LOCK" || exit 1
+    trap 'rm -rf "$RESTART_LOCK"' EXIT
+    detach_cgroup ui-restart $$ >/dev/null
     echo "==== $(date) : the phone's UI restarts ====" >> "$USERINIT/run.log"
-    ui_restart 2>&1 | tee -a "$USERINIT/run.log"
+    ui_restart "$1" 2>&1 | tee -a "$USERINIT/run.log" > "$RESTART_OUT"
 }
+
+# prints what the restart ($1) prints until it ends
+restart_follow() {
+    _n=0
+    while :; do
+        _alive=0
+        kill -0 "$1" 2>/dev/null && _alive=1
+        _lines=$(wc -l 2>/dev/null < "$RESTART_OUT")
+        _lines=$((${_lines:-0}))
+        if [ $_lines -gt $_n ]; then
+            sed -n "$((_n + 1)),${_lines}p" "$RESTART_OUT"
+            _n=$_lines
+        fi
+        [ $_alive = 1 ] || break
+        sleep 0.3
+    done
+    grep -q "^the phone's UI restarted" "$RESTART_OUT"
+}
+
+cmd_restart() {
+    full=
+    [ "$1" = --full ] && full=full && shift
+    [ $# -eq 0 ] || exec sh "$USERINIT/tools/restart.sh" "$@"
+    mkdir -p "$STATE"
+    if lock_held "$RESTART_LOCK"; then
+        echo "the phone's UI is already restarting"
+    else
+        : > "$RESTART_OUT"
+        setsid sh "$USERINIT/flipfull" ui-restart $full </dev/null >/dev/null 2>&1 &
+        _i=0
+        until lock_held "$RESTART_LOCK"; do
+            [ $_i -ge 50 ] && die "the restart didn't start"
+            sleep 0.1
+            _i=$((_i + 1))
+        done
+    fi
+    _worker=
+    read -r _worker _ 2>/dev/null < "$RESTART_LOCK/pid"
+    restart_follow "$_worker"
+}
+
 
 app_info() {
     core= system=0
@@ -536,7 +755,7 @@ cmd_setup() {
     version
     # the first install applies the default features without a reboot
     if [ ! -f "$BOOT_PLAN" ]; then
-        echo "The phone's UI restarts now, about 15 seconds"
+        echo "The phone's UI restarts now, about 10 seconds"
         cmd_restart
         return
     fi
@@ -678,6 +897,9 @@ case $cmd in
         rm -f "$USERINIT/disable" "$USERINIT/disabled-by-crashloop" "$USERINIT/bootcount"
         echo "the boot hook runs from the next boot" ;;
     restart) cmd_restart "$@" ;;
+    ui-restart) ui_restart_worker "$1" ;;
+    ui-apply) ui_apply "$1" ;;
+    ui-watchdog) ui_watchdog "$1" ;;
     reboot)
         echo "rebooting"
         setsid sh -c 'sleep 1; sync; reboot' </dev/null >/dev/null 2>&1 & ;;

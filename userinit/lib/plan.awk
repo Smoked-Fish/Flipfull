@@ -119,8 +119,9 @@ function print_plan(    i, id, c, items, j, seen) {
 }
 
 function works(r) {
-    return r == "" || r == "now" || r == "restart" || r == "reopen" || r == "ui"
+    return r == "" || r == "now" || r == "restart" || r == "reopen" || r == "reload" || r == "ui" || r == "boot"
 }
+
 
 function read_avail(    line, w, sp) {
     while ((getline line < avail) > 0) {
@@ -142,7 +143,7 @@ function work_out_state(    line, w, i, id, c, items, j, b, changed, pend, bad, 
     close(boot)
     read_avail()
 
-    ui_any = 0
+    ui_any = ui_full = 0
     for (i = 1; i <= n; i++) {
         id = ids[i]
         st_now[i] = on[id] ? "on" : "off"
@@ -157,12 +158,14 @@ function work_out_state(    line, w, i, id, c, items, j, b, changed, pend, bad, 
             r = usable[items[j]]
             if (r == "later") {
                 if (on[id])
-                    pend = 1
+                    pend = ui_full = 1
             } else if (!works(r)) {
                 bad++
                 if (why == "")
                     why = r
-            } else if (changed && r == "ui") {
+            } else if (changed && (r == "ui" || (r == "reload" && !live))) {
+                pend = ui_full = 1
+            } else if (changed && r == "reload") {
                 pend = 1
             }
         }
@@ -181,6 +184,7 @@ function print_state(    i, k, h, sp) {
         print substr(h[i], 1, sp - 1) "\t" substr(h[i], sp + 1)
     }
     print "ui\t" (ui_any ? "yes" : "no")
+    print "ui-restart\t" (!ui_any ? "-" : ui_full ? "full" : "light")
     for (i = 1; i <= n; i++)
         print "feature\t" ids[i] "\t" st_now[i] "\t" st_boot[i] "\t" (st_pend[i] ? "yes" : "no") "\t" \
               st_usable[i] "\t" st_why[i]
@@ -196,7 +200,9 @@ function print_list(    i, id, note) {
             note = note "  - " (st_usable[i] == "no" ? "unusable" : "partly") ": " st_why[i]
         printf "  [%s] %-20s %s%s\n", (st_now[i] == "on" ? "x" : " "), id, val[id, "title"], note
     }
-    if (ui_any)
+    if (ui_any && !ui_full)
+        print "\nSome changes wait for the phone's UI to restart (flipfull restart), a few seconds: only the system app reloads."
+    else if (ui_any)
         print "\nSome changes wait for the phone's UI to restart (flipfull restart)."
 }
 

@@ -15,6 +15,9 @@ APPS_DB=/data/local/webapps/db/apps.sqlite
 SQLITE=$USERINIT/bin/sqlite3
 API_DAEMON=/data/local/service/api-daemon
 
+LIVE_SOCK=$STATE/system.sock
+LIVE_PREFS=$STATE/live-prefs.js
+
 # Append
 case ":$PATH:" in
     *":$USERINIT/bin/bbx:"*) ;;
@@ -128,13 +131,38 @@ mounted_on() { grep -qs " $1 " /proc/mounts; }
 
 same_file() { [ "$1" -ef "$2" ]; }
 
-# init's stop and start return before the service has
+# init's stop and start return before the service has, at most $3 tenths of a second, 10 seconds if not given
 svc_wait() {
     _i=0
-    while [ "$(getprop "init.svc.$1")" != "$2" ] && [ $_i -lt 100 ]; do
+    while [ "$(getprop "init.svc.$1")" != "$2" ] && [ $_i -lt "${3:-100}" ]; do
         sleep 0.1
         _i=$((_i + 1))
     done
+}
+
+# hundredths of a second since the phone started
+uptime_cs() {
+    read -r _up _ < /proc/uptime
+    echo $((${_up%.*} * 100 + 1${_up#*.} - 100))
+}
+
+secs() { echo "$(($1 / 100)).$(($1 % 100 / 10))s"; }
+
+# runs "$@" for at most $1 seconds, where the phone has timeout
+limit() {
+    _limit=$1
+    shift
+    if command -v timeout >/dev/null 2>&1; then
+        timeout "$_limit" "$@"
+    else
+        "$@"
+    fi
+}
+
+# asks the running system app ping, prefs or reload, and prints its answer
+live_ask() {
+    [ -S "$LIVE_SOCK" ] || return 1
+    echo "$1" | limit 10 nc -U "$LIVE_SOCK" 2>/dev/null
 }
 
 # runs "$@" while api-daemon is stopped; b2g reconnects to it on its own

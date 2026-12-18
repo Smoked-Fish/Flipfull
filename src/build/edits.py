@@ -152,7 +152,7 @@ class Overlay:
     edits      made to the matching stock files, in mod order
     remove     stock files left out of the zip, or globs
     files      the mods' <app>.files/ folders, whose files go into the zip
-    shows      when a change to a feature shows: reopen (the app), restart (flipfull restarts it) or ui (a UI restart)
+    shows      when a change to a feature shows: reopen (the app), restart, reload, or ui (a UI restart)
     overwrite  don't bother matching, just overwrite it
 
     The index pages load features.js when the overlay reads any feature.

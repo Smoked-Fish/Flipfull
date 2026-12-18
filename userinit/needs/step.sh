@@ -2,12 +2,18 @@ STEPS=$USERINIT/steps
 STEPS_DID=$STATE/steps-did
 
 step_status() {
-    if [ -f "$STEPS/post-fs-data/$1.sh" ] || [ -f "$STEPS/boot-completed/$1.sh" ]; then
-        echo ui
-    else
-        echo "not on the phone"
-        return 1
-    fi
+    for _f in "$STEPS/post-fs-data/$1.sh" "$STEPS/boot-completed/$1.sh"; do
+        [ -f "$_f" ] || continue
+        _first=
+        read -r _first < "$_f"
+        case $_first in
+            '# shows: boot'*) echo boot ;;
+            *) echo ui ;;
+        esac
+        return 0
+    done
+    echo "not on the phone"
+    return 1
 }
 
 # steps/STAGE/NAME.sh runs at that stage of the boot while a feature that's on names it

@@ -22,6 +22,7 @@ from pathlib import Path
 from . import patchfile
 from .edits import BuildError, Overlay, Splice
 from .paths import MODS, ROOT, STOCK, USERINIT
+from .zips import SHOWS
 
 COMMON = "_common"
 SECTIONS = MODS / "sections.txt"
@@ -30,7 +31,6 @@ KEYS = {"title", "about", "default", "dev", "requires", "ask-off", "apps", "serv
 INFERRED = {"section": "comes from mods/sections.txt", "steps": "is post-fs-data.sh / boot-completed.sh",
             "prefs": "is prefs.js", "autoconfig": "is autoconfig.js", "hosts": "is blocked.hosts"}
 STAGES = ("post-fs-data", "boot-completed")
-SHOWS = ("reopen", "restart", "ui")
 
 
 @dataclass

@@ -169,6 +169,15 @@ phone they are `userinit/steps/<stage>/<mod>.sh`, and their files are in `$USERI
 `prefs.js` is a list of `user_pref("name", value);` lines. Flipfull keeps them in a managed block
 of the Gecko profile's user.js. `blocked.hosts` lines are added to the phone's /etc/hosts.
 
+
+Switching a mod with a script or prefs waits for the phone's UI to restart, unless the file's first
+line says otherwise:
+
+- `# shows: boot` in a script whose change only shows as the phone starts (the boot animation):
+  switching the mod waits for nothing, and it shows at the next start.
+- `// shows: reload` in a `prefs.js` whose prefs Gecko takes while it runs: the UI restart only
+  reloads the system app, when nothing else waits for a full one.
+
 ## A new mod
 
 1. Make `mods/<id>/` with a `mod.ini`, and add `<id>` to `mods/sections.txt`.

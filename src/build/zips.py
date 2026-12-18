@@ -12,7 +12,7 @@ from .paths import FIRMWARE, ROOT, STOCK, USERINIT
 from .snippets import FEATURES_SCRIPT
 
 ZIP_DATE = (2026, 1, 1, 0, 0, 0)
-SHOWS = ("reopen", "restart", "ui")
+SHOWS = ("reopen", "restart", "reload", "ui")
 INDEX_PAGE = re.compile(r"index[^/]*\.html")
 HEAD = re.compile(r"<head(\s[^>]*)?>\n?")
 

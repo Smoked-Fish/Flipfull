@@ -8,6 +8,12 @@ diff:
      <script defer="" src="js/external_screen_manager.js"></script>
 +    <script defer="" src="js/flipfull_system.js"></script>
 
+## Load flipfull_live.js, so flipfull restart can have it set Gecko prefs and reload the system app
+diff:
+     <script defer="" src="js/flipfull_system.js"></script>
++    <script defer="" src="js/flipfull_live.js"></script>
+
+
 in index_remote.html
 
 ## ... and on the outer screen

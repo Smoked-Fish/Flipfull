@@ -1,21 +1,27 @@
 PREFS_BLOCK='/^\/\/ >>> userinit/,/\/\/ <<< userinit$/'
 
 prefs_status() {
-    if [ -f "$USERINIT/etc/prefs.d/$1.js" ]; then
-        echo ui
-    else
+    if [ ! -f "$USERINIT/etc/prefs.d/$1.js" ]; then
         echo "not on the phone"
         return 1
     fi
+    _first=
+    read -r _first < "$USERINIT/etc/prefs.d/$1.js"
+    case $_first in
+        '// shows: reload'*) echo reload ;;
+        *) echo ui ;;
+    esac
 }
 
 pref_names() {
     grep -o 'user_pref([[:space:]]*"[^"]*"' | sed 's/^user_pref([[:space:]]*"//; s/"$//'
 }
 
+# b2g is running, and the system app sets LIVE_PREFS (flipfull restart)
 prefs_apply() {
-    case $1 in post-fs-data|ui|uninstall) ;; *) return 0 ;; esac
+    case $1 in post-fs-data|ui|live|uninstall) ;; *) return 0 ;; esac
     _prefs=$STATE/user-prefs.js
+    _clear=
     mkdir -p "$STATE"
     for _g in $(wanted prefs "$2"); do
         if [ -f "$USERINIT/etc/prefs.d/$_g.js" ]; then
@@ -41,6 +47,7 @@ prefs_apply() {
         fi
         for _name in $_old; do
             echo "$_new" | grep -qxF "$_name" && continue
+            _clear="$_clear $_name"
             _esc=$(echo "$_name" | sed 's/[.[\*^$/]/\\&/g')
             if grep -q "^user_pref(\"$_esc\"," "$_profile/prefs.js" 2>/dev/null; then
                 sed -i "/^user_pref(\"$_esc\",/d" "$_profile/prefs.js"
@@ -66,4 +73,13 @@ prefs_apply() {
         log "prefs: wrote $(grep -c '^user_pref' "$_prefs") prefs to $_f"
     done
     [ "$_found" = 1 ] || log "prefs: no B2G profile yet - nothing to do"
+    # Gecko keeps what it has, and writes it to prefs.js, unless it's told
+    if [ "$1" = live ]; then
+        {
+            cat "$_prefs"
+            for _name in $_clear; do
+                echo "clear_pref(\"$_name\");"
+            done
+        } > "$LIVE_PREFS"
+    fi
 }

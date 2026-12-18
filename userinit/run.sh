@@ -64,6 +64,12 @@ if [ -z "$STAGE" ]; then
     exit 1
 fi
 
+# b2g starting sets this stage off, and a UI restart (flipfull restart) waits for it to end
+if [ "$STAGE" = boot-completed ]; then
+    rm -f "$BASE/state/boot-completed.done"
+    trap 'touch "$BASE/state/boot-completed.done" 2>/dev/null' EXIT
+fi
+
 if [ "$STAGE" = post-fs-data ] && [ -e "$BASE/uninstall" ]; then
     if [ -f "$BASE/post-fs-data.d/02-removable-apps.sh" ]; then
         sh "$BASE/post-fs-data.d/02-removable-apps.sh" reset >> "$LOG" 2>&1

@@ -284,6 +284,10 @@
         return !!(state.ui || state.appsWaiting);
     }
 
+    function lightRestart() {
+        return state.uiRestart === 'light' && !state.appsWaiting;
+    }
+
     const RESTART_UI = "Restart the phone's UI";
     const MENU = [
         ['Check for updates', () => checkUpdates()],
@@ -552,7 +556,8 @@
     function leave() {
         const close = () => {
             if (changed && uiPending()) {
-                ask("Some changes wait for the phone's UI to restart, which takes about 15 seconds. Restart it now?",
+                ask("Some changes wait for the phone's UI to restart, which takes " +
+                    `${lightRestart() ? 'a few seconds' : 'about 10 seconds'}. Restart it now?`,
                     'Restart', () => work('Restarting…', () => run('restart')), 'Later', () => window.close());
             } else {
                 window.close();
@@ -566,7 +571,8 @@
     }
 
     function restartUi() {
-        ask("The screen goes black for about 15 seconds while the phone's UI starts again with every change, " +
+        ask((lightRestart() ? "The phone's UI reloads with every change in a few seconds, " :
+                "The screen goes black for about 10 seconds while the phone's UI starts again with every change, ") +
             'and this app closes. Restart it now?', 'Restart', () => work('Restarting…', () => run('restart')));
     }
 
@@ -691,7 +697,7 @@
         const n = (what) => apps.filter((a) => a.pending === what).length;
         const parts = [n('install') && `install ${n('install')}`, n('uninstall') && `uninstall ${n('uninstall')}`];
         ask(`Restart the phone's UI to ${parts.filter(Boolean).join(' and ')} ` +
-            `app${n('install') + n('uninstall') > 1 ? 's' : ''}? It takes about 15 seconds, and this app closes.`,
+            `app${n('install') + n('uninstall') > 1 ? 's' : ''}? It takes about 10 seconds, and this app closes.`,
         'Restart', () => work('Restarting…', () => run('restart')));
     }
 

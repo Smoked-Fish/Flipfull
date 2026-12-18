@@ -1,3 +1,4 @@
+# shows: boot
 if src=$(boot_media bootanimation.zip); then
     label_system_file "$src"
     bind_over "$src" /system/media/bootanimation.zip /system/media/bootanimation_metro.zip \
