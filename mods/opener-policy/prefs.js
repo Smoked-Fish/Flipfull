@@ -1,2 +1,1 @@
-// shows: reload
-user_pref("browser.tabs.remote.useCrossOriginOpenerPolicy", false);
+user_pref("fission.disableSessionHistoryInParent", false);

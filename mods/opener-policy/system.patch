@@ -1,0 +1,6 @@
+in index.html
+
+## Let browser pages and popups switch to Gecko's isolated content process
+diff:
+     <script defer="" src="js/popup_window.js"></script>
++    <script defer="" src="js/flipfull_opener.js"></script>
