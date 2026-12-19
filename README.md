@@ -65,9 +65,9 @@ start-up animation shows. This is the manual keycombo to disable Flipfull, the n
 | **Home Screen Shortcuts** | Settings > Personalization > Home Screen Settings > Shortcuts picks an app for each arrow key, and an app or Voicemail for holding 0-9 in the dialer. Voicemail starts on 1. |
 | **Side Menu Options** | Settings > Personalization > Home Screen Settings > Side Menu: turn the side menu off, hide it until Left opens it, and pick up to 8 apps for it. Places 1-5 start as the stock side menu's apps. Off or hidden, the clock and carrier name are centered. |
 | **No App Folders** | Games and utilities are listed with the other apps instead of in two folders. Turn it off to get the folders back. |
+| **Animated Wallpapers** | Enables MP4, GIF and WebP wallpapers. I haven't fully tested MP4 and WebP, if you run into any issues just contact me. |
 | **Seconds on the Clock** | The home screen clock shows the seconds next to the minutes. just below the AM/PM. |
 | **Carrier Name: Metro** | Rename 'Metro by T-Mobile' to just Metro on the homescreen. |
-| **Animated Wallpapers** | Enables MP4, GIF and WebP wallpapers. I haven't fully tested MP4 and WebP, if you run into any issues just contact me. |
 
 ### Phone Closed
 
@@ -95,9 +95,9 @@ start-up animation shows. This is the manual keycombo to disable Flipfull, the n
 | **GBA Emulator** | Installs a remote service and an app that will run mGBA's libretro core |
 | **Messages Redesign** | A denser Messages app: you can see more texts at once, has a dark theme, and settings for text size, accent color, spacing, message style and times. They are at the top of Messages > Options > Settings. |
 | **Camera Rework** | Adds a smooth viewfinder mode that stays at 24 frames a second in the dark instead of auto mode dropping to 10fps. Photos in under a second, color looks, exposure, white balance, 16:9 and square photos, and 1080p or 720p video at 30 or 24 fps that can be paused. |
-| **FM Radio RDS Support** | The phone supports RDS but TCL forgot to enable it and displays it in the radio app. |
 | **Music App Without Ads** | No banner or radio ads in the Music app. |
 | **Video App Without Ads** | Remove YouTube suggestions and ads from the Video app. |
+| **FM Radio RDS Support** | The phone supports RDS but TCL forgot to enable it and displays it in the radio app. |
 
 ### Start-up and Power-off
 
@@ -110,20 +110,21 @@ start-up animation shows. This is the manual keycombo to disable Flipfull, the n
 
 | Feature | About |
 |---|---|
-| **Disable Wi-Fi Logging** | cnss_diag is a Wi-Fi log sink, it only drains the battery, nothing uses it. |
-| **WebAssembly Fix** | The Firefox 123 update blocked WebAssembly in apps by default. This adds 'wasm-unsafe-eval' to the CSP so WebAssembly works again. (gecko-b2g issue #66) |
+| **Desktop Mode** | In the browser, you can set any site to desktop mode by going to Options > Enter desktop mode. This will show you the desktop version of the site. |
 | **Smoother apps** | The JavaScript memory manager is tuned for 1.6 GB of RAM instead of 256 MB |
-| **Website Crash Fix** | Prevents websites that send both Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy from crashing |
 | **WebGL 2** | Websites and apps can use WebGL 2. Gecko's GPU blocklist turns it off on this phone, even though the GPU supports OpenGL ES 3.2. |
 | **Enable Shared Memory** | Apps and websites get SharedArrayBuffer, Atomics and WebAssembly threads, and full-precision timers instead of 1 millisecond ones. If you do not need this, do not enable it. |
+| **WebAssembly Fix** | The Firefox 123 update blocked WebAssembly in apps by default. This adds 'wasm-unsafe-eval' to the CSP so WebAssembly works again. (gecko-b2g issue #66) |
+| **Website Crash Fix** | Lets the browser switch processes for sites that need cross-origin isolation. |
+| **Disable Wi-Fi Logging** | cnss_diag is a Wi-Fi log sink, it only drains the battery, nothing uses it. |
 
 ### System
 
 | Feature | About |
 |---|---|
 | **App Switcher** | Press the Favorite contacts button to switch apps, or hold it to go home without exiting the app. This replaces the favorites button functionality. Settings > Personalization > Home Screen Settings > App Switcher has more customization options. |
-| **No Battery Full Notification** | The phone no longer posts a Battery Full notification when it finishes charging. Mostly just because I found it annoying. |
 | **Network SIM Setails** | Settings shows the preferred network type (5G, LTE, 3G) in the SIM's details |
+| **No Battery Full Notification** | The phone no longer posts a Battery Full notification when it finishes charging. Mostly just because I found it annoying. |
 | **Custom Google Client** | Google blocks KaiOS's own sign-in, my workaround for now is to add a custom client: see Options > Google sign-in client. Accounts added with it stop syncing if you turn this off. |
 
 <!-- FEATURES:END -->

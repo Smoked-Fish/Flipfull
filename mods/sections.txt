@@ -12,9 +12,9 @@ Home Screen
     home-shortcuts
     launcher-side-menu
     no-folders
+    animated-wallpaper
     clock-seconds
     metro-name
-    animated-wallpaper
 
 Phone Closed
     outer-screen-info
@@ -33,24 +33,25 @@ Apps
     gba
     messages-rework
     camera-rework
-    fm-rds
     music-no-ads
     video-no-ads
+    fm-rds
 
 Start-up and Power-off
     boot-media
     fast-start
 
 Web and Performance
-    disable-cnss-diag
-    wasm-unsafe-eval
+    desktop-mode
     memory-tuning
-    opener-policy
     webgl2
     shared-memory
+    wasm-unsafe-eval
+    opener-policy
+    disable-cnss-diag
 
 System
     app-switcher
-    no-battery-full
     network-type
+    no-battery-full
     google-accounts

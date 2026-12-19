@@ -14,8 +14,9 @@ CRASHLOOP_AT=2
 SAFE_MODE=/dev/.userinit-safe-mode
 SAFE_MODE_KEYS="522 523"
 
-GATE="b2g api-daemon"
+GATE="api-daemon b2g"
 GATE_TIMEOUT=6
+GATE_OPENED=/dev/.userinit-gate-opened
 
 STAGE="$1"
 
@@ -181,11 +182,14 @@ gate_open() { for _s in $GATE; do start "$_s"; done; }
 
 WATCHDOG=""
 if [ "$STAGE" = post-fs-data ] && [ -z "$(getprop init.svc.b2g)" ]; then
+    rm -f "$GATE_OPENED"
     for _s in $GATE; do stop "$_s"; done
     ( sleep "$GATE_TIMEOUT"
+      [ -e "$GATE_OPENED" ] && exit 0
+      touch "$GATE_OPENED"
       log "-- $(date +%T) ($(uptime_s)) gate still closed after ${GATE_TIMEOUT}s: starting $GATE"
       gate_open ) &
-    WATCHDOG=$!
+    WATCHDOG=1
     log "-- holding $GATE until post-fs-data is done"
 fi
 
@@ -195,7 +199,8 @@ run_dir "$DIR"
 log "-- $(date +%T) ($(uptime_s)) stage=$STAGE done"
 
 if [ -n "$WATCHDOG" ]; then
-    kill "$WATCHDOG" 2>/dev/null
+    touch "$GATE_OPENED"
+    # starting a service that is running already does nothing, so racing the watchdog here is fine
     gate_open
     log "-- $(date +%T) ($(uptime_s)) gate open: started $GATE"
 fi

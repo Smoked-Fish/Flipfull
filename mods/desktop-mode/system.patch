@@ -1,0 +1,35 @@
+in index.html
+
+## Load flipfull_desktop.js after the browser's options menu
+diff:
+     <script defer="" src="js/browser_window_navigator.js"></script>
++    <script defer="" src="js/flipfull_desktop.js"></script>
+
+in js/browser_window_navigator.js
+
+## The item goes in the options menu, on a web page
+before: e},showOptionMenu:function
+insert: window.FlipfullDesktop&&FlipfullDesktop.addTo(e,this.app),
+
+in dist/app.css
+
+## A long translation of the item takes two lines, instead of being cut off
+append:
+    #browser-options-menu .menu-container .options-menu-content .menu-content .menu-item .content[data-l10n-id^="ff-desktop-"]{white-space:normal}
+
+## The item's text, in the app's four languages
+in locales-obj/en-US.json
+before: {"$i":"quitBrowser",
+insert: {"$i":"ff-desktop-enter","$v":"Enter desktop mode"},{"$i":"ff-desktop-exit","$v":"Exit desktop mode"},
+
+in locales-obj/es-US.json
+before: {"$i":"quitBrowser",
+insert: {"$i":"ff-desktop-enter","$v":"Activar modo de escritorio"},{"$i":"ff-desktop-exit","$v":"Salir del modo de escritorio"},
+
+in locales-obj/ko-KR.json
+before: {"$i":"quitBrowser",
+insert: {"$i":"ff-desktop-enter","$v":"데스크톱 모드로 보기"},{"$i":"ff-desktop-exit","$v":"데스크톱 모드 끄기"},
+
+in locales-obj/zh-CN.json
+before: {"$i":"quitBrowser",
+insert: {"$i":"ff-desktop-enter","$v":"进入桌面模式"},{"$i":"ff-desktop-exit","$v":"退出桌面模式"},
