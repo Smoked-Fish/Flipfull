@@ -1,4 +1,4 @@
-﻿"""
+"""
 mods/sections.txt      mod order in the app
 mods/_common/          shared changes
 mods/<id>/mod.ini      title, about, default

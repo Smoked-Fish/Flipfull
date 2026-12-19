@@ -1,5 +1,6 @@
 """
 python flip4.py show [MOD ...]       the mods (mods/), or each change a mod makes as a diff
+python flip4.py docs [--check]       write README.md's feature list from the mods
 python flip4.py build [target ...]   rebuild overlays + apps into userinit/ from mods/ and src/apps/
 python flip4.py install [--restart]  put userinit/ on the phone (builds first)
 python flip4.py release [DIR]        a zip anyone with a rooted phone can install, minified
@@ -127,6 +128,11 @@ def cmd_show(args):
     sys.path.insert(0, str(ROOT / "src"))
     from build import show
     show.run(args.mods, args.firmware, color=False if args.no_color else None)
+
+def cmd_docs(args):
+    sys.path.insert(0, str(ROOT / "src"))
+    from build import docs
+    docs.run(check=args.check)
 
 def cmd_build(args):
     sys.path.insert(0, str(ROOT / "src"))
@@ -566,6 +572,8 @@ def main():
     sh_.add_argument("mods", nargs="*", metavar="MOD")
     sh_.add_argument("--firmware", help="whose stock apps to diff against (default: the newest)")
     sh_.add_argument("--no-color", action="store_true")
+    d = sub.add_parser("docs", help="write README.md's feature list from the mods")
+    d.add_argument("--check", action="store_true", help="only check it's up to date, and fail if it isn't")
     b = sub.add_parser("build", help="rebuild overlays and apps into userinit/")
     b.add_argument("targets", nargs="*")
     i = sub.add_parser("install", help="install / update Flipfull on the phone")
@@ -623,9 +631,9 @@ def main():
     u.add_argument("--reboot", action="store_true")
     args = p.parse_args()
 
-    if args.cmd not in ("build", "release", "show"):
+    if args.cmd not in ("build", "release", "show", "docs"):
         ADB = find_adb()
-    {"show": cmd_show, "build": cmd_build, "install": cmd_install, "release": cmd_release, "features": cmd_features,
+    {"show": cmd_show, "docs": cmd_docs, "build": cmd_build, "install": cmd_install, "release": cmd_release, "features": cmd_features,
      "on": cmd_set, "off": cmd_set, "install-app": cmd_install_app, "status": cmd_status,
      "resume": cmd_resume, "restart": cmd_restart, "mon": cmd_mon, "removable": cmd_removable,
      "google-client": cmd_google_client, "backup": cmd_backup, "restore": cmd_restore,

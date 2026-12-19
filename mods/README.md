@@ -7,6 +7,7 @@ Flipfull app.
     python flip4.py show                every mod, and what it changes
     python flip4.py show clock-seconds  each change clock-seconds makes, as a diff against the stock app
     python flip4.py build               the overlays, apps and userinit/ files from the mods
+    python flip4.py docs                README.md's feature list, from each mod's title and about
     python flip4.py install --restart   self explanatory, install also builds
 
 ## WHAT IS IN A MOD FOLDER???
