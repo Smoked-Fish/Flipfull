@@ -4,7 +4,7 @@
     const M = window.FlipfullModel;
     const $ = (id) => document.getElementById(id);
     const el = {
-        body: document.body, bar: $('bar'), barTitle: $('bar-title'), barCount: $('bar-count'), busy: $('busy'),
+        body: document.body, barTitle: $('bar-title'), barCount: $('bar-count'), busy: $('busy'),
         offlineWhy: $('offline-why'), notice: $('notice'), features: $('features'),
         menuItems: $('menu-items'), removableItems: $('removable-items'),
         googleClient: $('google-client'), logText: $('log-text'),
@@ -14,11 +14,12 @@
         left: $('sk-left'), center: $('sk-center'), right: $('sk-right'),
     };
     const TITLES = {
-        menu: 'Options', removable: 'Preinstalled apps',
+        menu: 'Settings', detail: 'Mod details', removable: 'Preinstalled apps',
         google: 'Google sign-in client', log: 'Boot log', about: 'About Flipfull',
         update: 'Check for updates',
     };
     const SCROLL = 40;
+    const DEBOUNCE_MS = 70;
     const POLL = 2000;
     const SET_CHECK = 5000;
     const RESENDS = 2;
@@ -29,7 +30,41 @@
     let registry = [];
     let registryText = '';
     let state = {features: {}};
-    let ready = Promise.resolve();
+    let live = false;
+    let connecting = false;
+    let opened = false;
+    let launchPending = true;
+    let leftLaunch = false;
+    let mode = 'home';
+    let category = '';
+    let query = '';
+    let items = [];
+    let pins = read('pins', []);
+    if (!Array.isArray(pins)) pins = [];
+    let reopen = read('reopen', false);
+    const errors = new Map();
+    const filters = {
+        On: item => item.on,
+        Waiting: item => item.pending,
+        Unavailable: item => item.usable === 'no',
+    };
+
+    function read(key, fallback) {
+        try {
+            const value = localStorage.getItem(key);
+            return value === null ? fallback : JSON.parse(value);
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    function save(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+            toast('Could not save this preference.', true);
+        }
+    }
     let view = 'loading';
     let busy = false;
     let keys = {};
@@ -37,17 +72,18 @@
     let toastTimer = null;
     const focus = {list: 0, menu: 0, removable: 0};
     let groups = [];
-    let section = 0;
-    const sectionFocus = {};
+    const positions = new Map();
     let listItems = [];
+    let detail = null;
+    let settingsFrom = 'list';
     let apps = [];
     let release = null;
     let update = null;
+    let reinstalling = false;
     let pollTimer = null;
     let changed = false;
-    const wanted = {};
+    let savingId = '';
     let sending = null;
-    let resends = 0;
 
     function run(...words) {
         return loaded.then(() => {
@@ -89,14 +125,20 @@
     function failed(e) {
         if (e.offline) {
             el.offlineWhy.textContent = e.message;
-            show('offline');
+            live = false;
+            if (registry.length) {
+                show('list');
+                toast('Offline. Press 0 to retry.', true);
+            } else {
+                show('offline');
+            }
         } else {
             message(e.message);
         }
     }
 
     function settled() {
-        return sending ? sending.then(settled) : Promise.resolve();
+        return sending || Promise.resolve();
     }
 
     function work(label, fn) {
@@ -106,7 +148,9 @@
         busy = true;
         el.busy.textContent = label;
         el.body.classList.add('busy');
-        return settled().then(fn).catch(failed).finally(() => {
+        return settled().then(() => {
+            if (!dialogKeys && live) return fn();
+        }).catch(failed).finally(() => {
             busy = false;
             el.busy.textContent = '';
             el.body.classList.remove('busy');
@@ -162,72 +206,103 @@
         softkeys('', 'OK', '');
     }
 
-    function row(name, on, status, about, extraClass) {
-        const div = document.createElement('div');
-        div.className = `row${on ? ' on' : ''}${extraClass ? ` ${extraClass}` : ''}`;
-        const head = document.createElement('div');
-        head.className = 'row-head';
-        const label = document.createElement('span');
-        label.className = 'name';
-        label.textContent = name;
-        head.appendChild(label);
-        if (on !== null) {
-            const sw = document.createElement('span');
-            sw.className = 'switch';
-            head.appendChild(sw);
-        }
-        div.appendChild(head);
-        const st = document.createElement('p');
-        st.className = 'status';
-        st.textContent = status || '';
-        div.appendChild(st);
-        if (about) {
-            const ab = document.createElement('p');
-            ab.className = 'about';
-            ab.textContent = about;
-            div.appendChild(ab);
-        }
-        return div;
+    function node(tag, className, text) {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
+        return element;
+    }
+
+    function row(label, tag = '', style = '', number = '') {
+        const r = node('div', 'row', '');
+        if (number) r.appendChild(node('span', 'num', number));
+        r.appendChild(node('span', 'label', label));
+        r.appendChild(node('span', 'tag ' + style, tag));
+        return r;
+    }
+
+    function modRow(item) {
+        const star = pins.includes(item.id) ? '★' : '';
+        const status = item.on ? 'On' : 'Off';
+        if (savingId === item.id) return row(item.title, 'Saving…', 'pending', star);
+        if (errors.has(item.id)) return row(item.title, 'Failed', 'failed', star);
+        if (item.usable === 'no') return row(item.title, 'Unavailable', '', star);
+        if (item.pending) return row(item.title, status + ' · Waiting', 'pending', star);
+        return row(item.title, status, item.on ? 'on' : '', star);
     }
 
     function moveFocus(name, step) {
         const box = $(name);
         const rows = box.getElementsByClassName('row');
-        if (rows.length) {
-            focus[name] = step ? (focus[name] + step + rows.length) % rows.length : Math.min(focus[name], rows.length - 1);
-            const r = rows[focus[name]];
-            const old = box.querySelector('.row.focus');
-            if (old !== r) {
-                if (old) {
-                    old.classList.remove('focus');
-                }
-                r.classList.add('focus');
+        const count = rows.length;
+        if (count) {
+            const index = step ? (focus[name] + step + count) % count : Math.min(focus[name], count - 1);
+            focus[name] = index;
+            const current = rows[index];
+            const old = box.querySelector('.chosen');
+            if (old !== current) {
+                if (old) old.classList.remove('chosen');
+                current.classList.add('chosen');
             }
-            if (r.previousElementSibling && r.previousElementSibling.tagName === 'H2') {
-                r.previousElementSibling.scrollIntoView({block: 'nearest'});
+            if (name === 'list') {
+                // Keep the first rows in view until the selection reaches the bottom.
+                box.scrollTop = Math.max(0, current.offsetTop + current.offsetHeight - box.clientHeight);
+            } else {
+                const previous = current.previousElementSibling;
+                if (previous && previous.tagName === 'H2') previous.scrollIntoView({block: 'nearest'});
+                current.scrollIntoView({block: 'nearest'});
+                if (!index) box.scrollTop = 0;
             }
-            r.scrollIntoView({block: 'nearest'});
-            if (focus[name] === 0) {
-                box.scrollTop = 0;
-            }
+        } else {
+            box.scrollTop = 0;
         }
+        el.barCount.textContent = count ? (focus[name] + 1) + '/' + count : '0';
         updateKeys();
     }
 
-    function switchSection(step) {
-        if (groups.length < 2) {
-            return;
+    function positionKey() {
+        return mode === 'category' ? 'category:' + category : mode;
+    }
+
+    function rememberFocus() {
+        const current = listItems[focus.list];
+        if (current) positions.set(positionKey(), {id: current.id || current.name, index: focus.list});
+    }
+
+    function browse(next, group) {
+        rememberFocus();
+        mode = next;
+        if (group) {
+            category = group.name;
+            save('last', category);
         }
-        sectionFocus[groups[section].name] = focus.list;
-        section = (section + step + groups.length) % groups.length;
-        focus.list = sectionFocus[groups[section].name] || 0;
-        renderList();
+        if (mode === 'Find') {
+            query = '';
+            positions.delete(mode);
+        }
+        listItems = [];
+        show('list');
+    }
+
+    function switchSection(step) {
+        if (mode !== 'category' || !groups.length) return;
+        const index = groups.findIndex(group => group.name === category);
+        browse('category', groups[(index + step + groups.length) % groups.length]);
+    }
+
+    function pin(item) {
+        if (!item) return;
+        const index = pins.indexOf(item.id);
+        if (index < 0) pins.push(item.id);
+        else pins.splice(index, 1);
+        save('pins', pins);
+        render();
     }
 
     function show(name) {
         view = name;
         el.body.dataset.view = name;
-        el.bar.classList.remove('paged');
+        $('bar-shortcut').hidden = true;
         el.barTitle.textContent = TITLES[name] || 'Flipfull';
         el.barCount.textContent = '';
         render();
@@ -237,6 +312,8 @@
         switch (view) {
             case 'list':
                 return renderList();
+            case 'detail':
+                return renderDetail();
             case 'menu':
                 return renderMenu();
             case 'removable':
@@ -252,38 +329,80 @@
         }
     }
 
-    function renderList() {
-        el.notice.textContent = state.hook === false ?
-            "The boot hook is missing, so nothing here starts when the phone does." : '';
+    function catalogue() {
         groups = M.sections(registry, state);
-        section = Math.min(section, Math.max(0, groups.length - 1));
-        const group = groups[section];
-        el.barTitle.textContent = group ? group.name : 'Flipfull';
-        el.barCount.textContent = groups.length > 1 ? `${section + 1}/${groups.length}` : '';
-        el.bar.classList.toggle('paged', groups.length > 1);
-        listItems = group ? group.items : [];
+        items = groups.flatMap(group => group.items);
+        if (live) {
+            const migrated = M.migrate(pins, registry);
+            if (JSON.stringify(migrated) !== JSON.stringify(pins)) save('pins', migrated);
+            pins = migrated;
+        }
+    }
+
+    function renderList() {
+        rememberFocus();
+        catalogue();
+        const group = groups.find(g => g.name === category);
+        if (mode === 'category' && !group) mode = 'home';
+        if (mode === 'category') positions.set('home', {id: category, index: groups.indexOf(group)});
+        const home = mode === 'home';
+        el.barTitle.textContent = home ? 'Categories' : mode === 'category' ? category :
+            mode === 'Find' ? 'Find  ' + query : mode;
+        const offline = !live && !connecting;
+        $('bar-shortcut').hidden = !home;
+        $('shortcut-label').textContent = offline ? 'Retry' : 'Settings';
+        el.notice.textContent = home ? '' : offline ? 'Offline · 0 Retry' :
+            state.hook === false ? 'Boot hook missing. Mods will not start at boot.' : '';
+        if (home) listItems = groups;
+        else if (mode === 'category') listItems = group.items;
+        else if (mode === 'Pinned') listItems = pins.map(id => items.find(i => i.id === id)).filter(Boolean);
+        else if (mode === 'Find') listItems = M.search(items, query);
+        else listItems = items.filter(filters[mode]);
+
+        const saved = positions.get(positionKey());
+        const id = saved && !home ? M.migrate([saved.id], registry)[0] : saved && saved.id;
+        const index = listItems.findIndex(i => (i.id || i.name) === id);
+        focus.list = index >= 0 ? index : saved ? saved.index : 0;
         el.features.textContent = '';
-        listItems.forEach((item) => {
-            const saving = item.id in wanted;
-            if (saving) {
-                item.on = wanted[item.id];
-            }
-            const classes = [item.usable === 'no' && 'unusable', saving && 'saving'].filter(Boolean).join(' ');
-            const r = row(item.title, item.on, saving ? '' : M.statusText(item), '', classes);
-            r.querySelector('.status').classList.toggle('waiting', item.pending);
+        listItems.forEach(item => {
+            const r = home ? row(item.name, item.items.length + ' ›', '', item.number <= 9 ? item.number : '·') :
+                modRow(item);
             el.features.appendChild(r);
         });
+        if (!listItems.length) {
+            const text = mode === 'Pinned' ? 'Use # on any mod to pin it.' :
+                mode === 'Find' ? 'No match. Try a shorter name.' : 'No mods in this list.';
+            el.features.appendChild(node('div', 'detail', text));
+        }
         moveFocus('list', 0);
     }
 
-    function showInfo(item) {
-        message(M.infoText(item), item.title);
+    function openDetail(item) {
+        detail = item;
+        show('detail');
+        $('detail').scrollTop = 0;
+    }
+
+    function renderDetail() {
+        catalogue();
+        const id = M.migrate([detail.id], registry)[0];
+        detail = items.find(i => i.id === id);
+        if (!detail) return show('list');
+        $('detail-title').textContent = detail.title;
+        $('detail-state').textContent = savingId === id ? 'Saving…' : detail.on ? 'On' : 'Off';
+        $('detail-warning').textContent = [
+            !live && (connecting ? 'Connecting…' : 'Offline · 0 Retry'),
+            errors.get(id), M.statusText(detail), M.warnings[id],
+        ].filter(Boolean).join('\n');
+        $('detail-about').textContent = detail.about || '';
+        updateKeys();
     }
 
     function uiPending() {
         return !!(state.ui || state.appsWaiting);
     }
 
+    // only the system app reloads when that's all the changes need
     function lightRestart() {
         return state.uiRestart === 'light' && !state.appsWaiting;
     }
@@ -291,6 +410,12 @@
     const RESTART_UI = "Restart the phone's UI";
     const MENU = [
         ['Check for updates', () => checkUpdates()],
+        ...Object.keys(filters).map(name => [name, () => browse(name)]),
+        ['Open last category', () => {
+            reopen = !reopen;
+            save('reopen', reopen);
+            renderMenu();
+        }],
         ['Preinstalled apps', () => showRemovable()],
         ['Google sign-in client', () => show('google')],
         [RESTART_UI, () => restartUi()],
@@ -302,10 +427,12 @@
 
     function renderMenu() {
         el.menuItems.textContent = '';
+        catalogue();
         MENU.forEach(([name]) => {
-            const r = row(name, null, name === RESTART_UI && uiPending() ? 'Some changes wait for it' : '');
-            r.querySelector('.status').classList.add('waiting');
-            el.menuItems.appendChild(r);
+            const tag = filters[name] ? String(items.filter(filters[name]).length) :
+                name === 'Open last category' ? (reopen ? 'Yes' : 'No') :
+                name === RESTART_UI && uiPending() ? 'Waiting' : '';
+            el.menuItems.appendChild(row(name, tag, name === RESTART_UI ? 'pending' : ''));
         });
         moveFocus('menu', 0);
     }
@@ -317,7 +444,8 @@
             head.textContent = group.name;
             el.removableItems.appendChild(head);
             group.apps.forEach((app) => {
-                el.removableItems.appendChild(row(app.title, M.appOn(app), M.appStatus(app)));
+                const style = app.pending ? 'pending' : app.installed ? 'on' : '';
+                el.removableItems.appendChild(row(app.title, M.appStatus(app), style));
             });
         });
         moveFocus('removable', 0);
@@ -346,6 +474,11 @@
             [-1, null].includes(M.compareVersions(M.installedVersion(state.version), release.tag));
     }
 
+    function canReinstall() {
+        return update.status !== 'running' &&
+            M.compareVersions(M.installedVersion(state.version), release.tag) === 0;
+    }
+
     function renderUpdate() {
         const installed = M.installedVersion(state.version) || 'unknown';
         let status;
@@ -357,7 +490,8 @@
         } else {
             status = {
                 '-1': 'An update is ready.',
-                0: 'Flipfull is up to date.',
+                0: "Flipfull is up to date. Reinstall downloads it again, as the build for this phone's " +
+                    'firmware, in case the firmware or its apps were updated.',
                 1: 'This phone has a newer version than the latest release.',
                 null: "This is a development build. It can't be compared with the release.",
             }[M.compareVersions(installed, release.tag)];
@@ -366,7 +500,7 @@
             }
         }
         el.updateText.textContent = `Installed: ${installed}\nLatest: ${release.tag} (${mb(release.asset.size)})\n\n${status}`;
-        el.updateNotes.textContent = release.notes.slice(0, 800);
+        el.updateNotes.textContent = release.notes || '';
         el.updateLog.textContent = update.status === 'none' || update.status === 'done' ? '' : update.log.join('\n');
         updateKeys();
     }
@@ -379,19 +513,40 @@
         switch (view) {
             case 'list': {
                 const item = listItems[focus.list];
+                if (mode === 'home') {
+                    keys = {left: () => browse('Pinned'), center: item && (() => browse('category', item)),
+                        right: () => browse('Find'), back: leave};
+                    softkeys('Pinned', 'Open', 'Find');
+                    break;
+                }
+                const searching = mode === 'Find';
+                const clear = searching && query;
                 keys = {
-                    left: () => show('menu'),
-                    center: item && (() => toggle(item)),
-                    right: item && (() => showInfo(item)),
-                    back: leave,
+                    left: () => clear ? find('') : browse('home'),
+                    center: item && (() => openDetail(item)),
+                    right: () => browse(searching ? 'Pinned' : 'Find'),
+                    back: () => clear ? find(query.slice(0, -1)) : browse('home'),
                 };
-                softkeys('Options', item ? (item.on ? 'Turn off' : 'Turn on') : '', item ? 'Info' : '');
+                softkeys(clear ? 'Clear' : 'Back', item ? 'Details' : '', searching ? 'Pinned' : 'Find');
                 break;
             }
-            case 'menu':
-                keys = {left: back, center: () => MENU[focus.menu][1](), back};
+            case 'detail': {
+                const canToggle = live && !sending && (detail.on || detail.usable !== 'no');
+                keys = {
+                    left: back, back,
+                    center: canToggle ? () => toggle(detail) : back,
+                    right: () => pin(detail),
+                };
+                softkeys('Back', canToggle ? (detail.on ? 'Turn off' : 'Turn on') : 'Return',
+                    pins.includes(detail.id) ? 'Unpin' : 'Pin');
+                break;
+            }
+            case 'menu': {
+                const close = () => show(settingsFrom);
+                keys = {left: close, center: () => MENU[focus.menu][1](), back: close};
                 softkeys('Back', 'Select', '');
                 break;
+            }
             case 'removable': {
                 const app = apps[focus.removable];
                 const menu = () => show('menu');
@@ -419,8 +574,12 @@
                 softkeys('Back', '', '');
                 break;
             case 'update':
-                keys = {left: () => show('menu'), right: canUpdate() && installUpdate, back: () => show('menu')};
-                softkeys('Back', '', canUpdate() ? 'Install' : '');
+                keys = {
+                    left: () => show('menu'),
+                    right: canUpdate() ? installUpdate : canReinstall() && reinstallUpdate,
+                    back: () => show('menu'),
+                };
+                softkeys('Back', '', canUpdate() ? 'Install' : canReinstall() ? 'Reinstall' : '');
                 break;
             case 'offline':
                 keys = {center: start, back: () => window.close()};
@@ -433,25 +592,36 @@
     }
 
     function toggle(item) {
-        const on = !item.on;
-        if (on && item.usable === 'no') {
-            toast(`${item.title} can't work on this phone: ${item.reason}`, true);
+        if (!live || sending) {
+            toast(live ? 'Still saving…' : 'Offline. Press 0 to retry.');
             return;
         }
+        const on = !item.on;
+        const also = M.dependencies(items, item, on);
+        const blocked = [item, ...also].find(i => i.usable === 'no');
+        if (on && blocked) return message(M.statusText(blocked), blocked.title);
+        const action = on ? 'Turn on' : 'Turn off';
+        const prompts = [!on && item['ask-off'], on && M.warnings[item.id],
+            also.length && ('This will also ' + action.toLowerCase() + ' ' +
+                also.map(i => i.title).join(', ') + '.')].filter(Boolean);
         const go = () => setFeature(item.id, on);
-        if (!on && item['ask-off']) {
-            ask(item['ask-off'], 'Turn off', go);
-        } else {
-            go();
-        }
+        if (prompts.length) ask([action + ' ' + item.title + '?', ...prompts].join('\n\n'), action, go);
+        else go();
     }
 
     function setFeature(id, on) {
-        wanted[id] = on;
+        if (!live || sending) return;
+        errors.delete(id);
+        savingId = id;
+        sending = saveFeature(id, on).catch(e => {
+            errors.set(id, e.message);
+            failed(e);
+        }).finally(() => {
+            savingId = '';
+            sending = null;
+            render();
+        });
         render();
-        if (!sending) {
-            sendWanted();
-        }
     }
 
     function watchSet() {
@@ -491,61 +661,41 @@
         };
     }
 
-    function sendWanted() {
-        Object.keys(wanted).forEach((id) => {
-            const f = state.features[id];
-            if (!f || wanted[id] === f.on) {
-                delete wanted[id];
-            }
-        });
-        const batch = Object.entries(wanted);
-        if (!batch.length) {
-            render();
-            return;
-        }
-        let stopWatch = () => {
-        };
-        let again = false;
-        sending = ready.then(() => {
-            stopWatch = watchSet();
-            return run('set', ...batch.flatMap(([id, on]) => [id, on ? 'on' : 'off']));
-        })
-            .then((out) => {
-                resends = 0;
-                state = M.parseState(out);
-                remember(out);
-                report(M.parseSet(out));
-            }, (e) => refresh().then(() => {
-                if (e.offline && resends++ < RESENDS) {
-                    again = true;
+    async function saveFeature(id, on) {
+        for (let attempt = 0; ; attempt++) {
+            const stopWatch = watchSet();
+            let out;
+            try {
+                out = await run('set', id, on ? 'on' : 'off');
+            } catch (e) {
+                if (!e.offline) throw e;
+                // A dropped reply can still mean the phone accepted the change.
+                stopWatch();
+                await refresh();
+                const current = state.features[id];
+                if (current && current.on === on) {
+                    changed = true;
                     return;
                 }
-                throw e;
-            }, () => {
-                throw e;
-            }))
-            .catch(failed)
-            .finally(() => {
+                if (!current || attempt >= RESENDS) throw e;
+                continue;
+            } finally {
                 stopWatch();
-                if (!again) {
-                    batch.forEach(([id, on]) => {
-                        if (wanted[id] === on) {
-                            delete wanted[id];
-                        }
-                    });
-                }
-                sending = null;
-                render();
-                if (Object.keys(wanted).length) {
-                    sendWanted();
-                }
-            });
-    }
-
-    function report(result) {
-        changed = true;
-        if (result.errors.length) {
-            message(result.errors.join('\n'));
+            }
+            state = M.parseState(out);
+            remember(out);
+            const result = M.parseSet(out);
+            if (!state.features[id] || state.features[id].on !== on) {
+                result.errors.push('Change not saved.');
+            }
+            changed = true;
+            if (result.errors.length) {
+                const reason = result.errors.join('\n');
+                errors.set(id, reason);
+                if (dialogKeys) toast('Change failed. See Info.', true);
+                else message(reason);
+            }
+            return;
         }
     }
 
@@ -564,7 +714,10 @@
             }
         };
         if (sending) {
-            work('Saving…', settled).then(close);
+            const id = savingId;
+            work('Saving…', () => {
+                if (!errors.has(id)) close();
+            });
         } else {
             close();
         }
@@ -572,7 +725,7 @@
 
     function restartUi() {
         ask((lightRestart() ? "The phone's UI reloads with every change in a few seconds, " :
-                "The screen goes black for about 10 seconds while the phone's UI starts again with every change, ") +
+            "The screen goes black for about 10 seconds while the phone's UI starts again with every change, ") +
             'and this app closes. Restart it now?', 'Restart', () => work('Restarting…', () => run('restart')));
     }
 
@@ -584,15 +737,15 @@
         }));
     }
 
-    function latestRelease() {
+    function github(path) {
         const repo = state.releaseRepo;
-        return fetch(`https://api.github.com/repos/${repo}/releases/latest`,
+        return fetch(`https://api.github.com/repos/${repo}/${path}`,
             {headers: {Accept: 'application/vnd.github+json'}, cache: 'no-store'})
             .catch(() => {
                 throw new Error("Couldn't reach GitHub. Is the phone online?");
             })
             .then((r) => {
-                if (r.status === 404) {
+                if (r.status === 404 && path === 'releases/latest') {
                     throw new Error(`github.com/${repo} has no releases.`);
                 }
                 if (!r.ok) {
@@ -602,10 +755,22 @@
             });
     }
 
+    function changes(latest) {
+        return github('releases?per_page=30').then((releases) => {
+            const since = M.changesSince(M.installedVersion(state.version), latest, releases);
+            const range = since ? `${encodeURIComponent(since)}...${encodeURIComponent(latest)}` : null;
+            return (range ? github(`compare/${range}`) : Promise.resolve(null))
+                .then((compare) => M.changesText(since, latest, compare ? M.parseCommits(compare) : {titles: [], more: 0}));
+        }).catch(() => "Couldn't load the list of changes from GitHub.");
+    }
+
     function checkUpdates() {
-        work('Checking…', () => Promise.all([latestRelease(), run('update', 'status')]).then(([rel, text]) => {
+        work('Checking…', () => Promise.all([github('releases/latest'), run('update', 'status')]).then(([rel, text]) => {
             update = M.parseUpdate(text);
             release = M.pickUpdate(rel, update.firmware);
+            return changes(release.tag);
+        }).then((notes) => {
+            release.notes = notes;
             show('update');
             if (update.status === 'running') {
                 pollUpdate();
@@ -615,12 +780,22 @@
 
     function installUpdate() {
         ask(`Download ${mb(release.asset.size)} and install Flipfull ${release.tag}? If the update replaces this ` +
-            "app, it closes; open it again when it's done. Some changes may wait for the phone's UI to restart.", 'Install', () =>
-            work('Starting…', () => run('update', 'start', release.tag, release.asset.name, release.asset.sha256).then(() => {
-                update = {status: 'running', detail: 'Downloading', bytes: 0, log: []};
-                renderUpdate();
-                pollUpdate();
-            })));
+            "app, it closes; open it again when it's done. Some changes may wait for the phone's UI to restart.", 'Install',
+            () => startUpdate(false));
+    }
+
+    function reinstallUpdate() {
+        ask(`Download ${mb(release.asset.size)} and reinstall Flipfull ${release.tag}? Your features and settings stay. ` +
+            "If this app is replaced, it closes; open it again when it's done.", 'Reinstall', () => startUpdate(true));
+    }
+
+    function startUpdate(again) {
+        work('Starting…', () => run('update', 'start', release.tag, release.asset.name, release.asset.sha256).then(() => {
+            reinstalling = again;
+            update = {status: 'running', detail: 'Downloading', bytes: 0, log: []};
+            renderUpdate();
+            pollUpdate();
+        }));
     }
 
     function pollUpdate() {
@@ -645,7 +820,8 @@
                     renderUpdate();
                     if (update.status === 'done') {
                         changed = true;
-                        toast(`Flipfull is updated to ${M.installedVersion(state.version)}.${state.ui ? " Restart the phone's UI to finish." : ''}`);
+                        toast(`Flipfull is ${reinstalling ? 'reinstalled' : 'updated to'} ${M.installedVersion(state.version)}.` +
+                            `${state.ui ? " Restart the phone's UI to finish." : ''}`);
                     } else {
                         message(`The update failed: ${update.detail}`);
                     }
@@ -718,7 +894,48 @@
             work('Removing…', () => run('google-client', 'remove').then(refresh).then(render)));
     }
 
+    function settings() {
+        if (live) {
+            settingsFrom = view;
+            show('menu');
+        } else if (!connecting) start();
+    }
+
+    function find(value) {
+        query = value;
+        positions.delete('Find');
+        listItems = [];
+        renderList();
+    }
+
+    let starHeld = false;
+    let lastKey = '';
+    let lastKeyTime = 0;
     function onKey(e) {
+        if (e.key === '*') starHeld = true;
+        if (starHeld && e.key === '#') return;
+        const key = e.key === 'GoBack' ? 'Backspace' : e.key;
+        const duplicate = !e.repeat && key === lastKey && e.timeStamp - lastKeyTime < DEBOUNCE_MS;
+        if (busy || duplicate || (e.repeat && !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key))) {
+            e.preventDefault();
+            return;
+        }
+        lastKey = key;
+        lastKeyTime = e.timeStamp;
+        if (!dialogKeys && (view === 'list' || view === 'detail') && /^[0-9#]$/.test(e.key)) {
+            e.preventDefault();
+            if (e.key === '0') settings();
+            else if (view === 'detail') {
+                if (e.key === '#') pin(detail);
+            } else if (e.key === '#' && mode !== 'home') pin(listItems[focus.list]);
+            else if (mode === 'home') {
+                const group = groups.find(g => g.number === Number(e.key));
+                if (group) browse('category', group);
+            } else if (mode === 'Find' && /^[2-9]$/.test(e.key) && query.length < 14) {
+                find(query + e.key);
+            }
+            return;
+        }
         const k = dialogKeys || keys;
         let handled = true;
         switch (e.key) {
@@ -763,35 +980,79 @@
         }
     }
 
-    function start() {
-        const last = registryText ? null : cached();
-        if (last) {
-            registry = M.parseIni(last.ini);
-            state = M.parseState(last.state);
-        }
-        show(registry.length ? 'list' : 'loading');
-        ready = Promise.all([run('features'), run('state')]).then(([ini, text]) => {
-            registryText = ini;
-            registry = M.parseIni(ini);
-            state = M.parseState(text);
-            remember(text);
-            if (view === 'list') {
-                render();
-            } else if (view === 'loading' || view === 'offline') {
-                show('list');
-            }
+    function checkOnOpen() {
+        const version = state.version || '';
+        const installed = M.installedVersion(version);
+        if (leftLaunch || !version.endsWith(' official') || state.releaseRepo !== 'Smoked-Fish/Flipfull' ||
+            M.compareVersions(installed, installed) !== 0 || read('updatesDeclined', false)) return;
+        Promise.all([github('releases/latest'), run('update', 'status')]).then(([rel, text]) => {
+            const status = M.parseUpdate(text);
+            if (status.status === 'running' || rel.draft || rel.prerelease ||
+                M.compareVersions(installed, rel.tag_name) !== -1 || state.version !== version ||
+                !live || busy || sending || dialogKeys || leftLaunch || document.hidden || view !== 'list') return;
+            const latest = M.pickUpdate(rel, status.firmware);
+            const decline = () => save('updatesDeclined', true);
+            ask('Flipfull ' + latest.tag + ' is available. Review the update? Choose No to stop future prompts. ' +
+                'You can still check in Settings.', 'Review', () => {
+                update = status;
+                release = latest;
+                show('update');
+                changes(latest.tag).then(notes => {
+                    latest.notes = notes;
+                    if (view === 'update' && release === latest) renderUpdate();
+                });
+            }, 'No', decline);
+            dialogKeys.back = dialogKeys.left;
+        }).catch(() => {
         });
-        ready.catch((e) => {
-            el.offlineWhy.textContent = e.message;
-            show('offline');
+    }
+
+    function loadRegistry(ini, text) {
+        registry = M.parseIni(ini);
+        registry.forEach(item => { item.digits = M.searchKeys(item); });
+        state = M.parseState(text);
+        if (!opened) {
+            opened = true;
+            category = reopen && read('last', '');
+            if (category) mode = 'category';
+        }
+        show(view === 'detail' ? 'detail' : 'list');
+    }
+
+    function start() {
+        if (connecting) return;
+        connecting = true;
+        live = false;
+        const launch = launchPending;
+        launchPending = false;
+        const last = registryText ? null : cached();
+        if (last && !opened) loadRegistry(last.ini, last.state);
+        else if (registry.length) render();
+        else show('loading');
+        Promise.all([run('features'), run('state')]).then(([ini, text]) => {
+            connecting = false;
+            live = true;
+            registryText = ini;
+            remember(text);
+            loadRegistry(ini, text);
+            if (launch) checkOnOpen();
+        }).catch(e => {
+            connecting = false;
+            failed({offline: true, message: e.message});
         });
     }
 
     window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', e => {
+        if (e.key === '*') starHeld = false;
+        if ((e.key === 'GoBack' ? 'Backspace' : e.key) === lastKey) lastKeyTime = e.timeStamp;
+    });
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && view === 'list' && !busy && !sending && !dialogKeys) {
-            refresh().then(renderList, () => {
-            });
+        starHeld = false;
+        lastKey = '';
+        if (document.hidden) leftLaunch = true;
+        if (!document.hidden && (view === 'list' || view === 'detail') && live && !busy && !sending && !dialogKeys) {
+            start();
         }
     });
     start();

@@ -90,8 +90,7 @@
   }
 
   function appStatus(app) {
-    return { install: 'Installs when you apply', uninstall: 'Uninstalls when you apply' }[app.pending] ||
-      (app.installed ? '' : 'Uninstalled');
+    return { install: 'Install', uninstall: 'Uninstall' }[app.pending] || (app.installed ? 'On' : 'Off');
   }
 
   function parseSet(text) {
@@ -105,6 +104,63 @@
       }
     });
     return out;
+  }
+
+  const shortcuts = ['Privacy and Updates', 'Home Screen', 'Phone Closed', 'Calls and Voice',
+    'Apps', 'Start-up and Power-off', 'Web and Performance', 'System'];
+  const aliases = {
+    'messages-redesign': 'sms chat texts', 'memory-tuning': 'gc javascript',
+    'opener-policy': 'coop coep browser crashes', 'desktop-mode': 'browser viewport',
+    'kaiva': 'assistant speech', 'app-switcher': 'multitask task',
+  };
+  const warnings = {
+    'shared-memory': 'Experimental. Removes a security protection for every page.',
+    'webgl2': 'Experimental. Overrides the GPU blocklist.',
+    'wasm-unsafe-eval': 'Experimental. Allows WebAssembly in apps that normally block it.',
+  };
+
+  function searchKeys(f) {
+    const words = [f.title, f.id, aliases[f.id] || ''].join(' ').toLowerCase().split(/[^a-z0-9]+/);
+    words.push(f.id.replace(/-/g, ''));
+    return words.filter(Boolean).map(word => word.replace(/[a-z]/g,
+      c => '22233344455566677778889999'[c.charCodeAt(0) - 97]));
+  }
+
+  function search(items, query) {
+    const exact = [], prefix = [];
+    items.forEach(item => {
+      if (item.digits.includes(query)) exact.push(item);
+      else if (item.digits.some(key => key.startsWith(query))) prefix.push(item);
+    });
+    return exact.concat(prefix);
+  }
+
+  function migrate(ids, items) {
+    const names = new Map();
+    items.forEach(item => {
+      names.set(item.id, item.id);
+      if (item.was) item.was.split(/\s+/).forEach(old => names.set(old, item.id));
+    });
+    return Array.from(new Set(ids.map(id => names.get(id)).filter(Boolean)));
+  }
+
+  function dependencies(items, target, on) {
+    const seen = new Set([target.id]);
+    const changes = [];
+    function visit(mod) {
+      items.forEach(other => {
+        const needs = on ? mod : other;
+        const required = on ? other : mod;
+        if (!seen.has(other.id) && other.on !== on &&
+            (needs.requires || '').split(/\s+/).includes(required.id)) {
+          seen.add(other.id);
+          changes.push(other);
+          visit(other);
+        }
+      });
+    }
+    visit(target);
+    return changes;
   }
 
   function sections(features, state) {
@@ -121,7 +177,12 @@
       }
       group.items.push(Object.assign({}, f, s));
     });
-    return out;
+    let next = shortcuts.length;
+    out.forEach(group => {
+      const index = shortcuts.indexOf(group.name);
+      group.number = index < 0 ? ++next : index + 1;
+    });
+    return out.sort((a, b) => a.number - b.number);
   }
 
   function statusText(item) {
@@ -135,11 +196,6 @@
       return `Partly works here: ${item.reason}`;
     }
     return '';
-  }
-
-  function infoText(item) {
-    const status = statusText(item);
-    return [item.about || '', status && `${status}.`].filter(Boolean).join('\n\n');
   }
 
   function installedVersion(version) {
@@ -179,10 +235,41 @@
     }
     return {
       tag: release.tag_name,
-      notes: (release.body || '').trim(),
       asset: { name: asset.name, size: asset.size || 0, sha256: sha[1] },
     };
   }
+
+  function changesSince(installed, latest, releases) {
+    const tag = /^(v?\d+(?:\.\d+)*)/.exec(installed || '');
+    if (tag && compareVersions(tag[1], latest) === -1) {
+      return tag[1];
+    }
+    const older = (releases || [])
+      .filter((r) => !r.draft && !r.prerelease && compareVersions(r.tag_name, latest) === -1)
+      .sort((a, b) => compareVersions(b.tag_name, a.tag_name));
+    return older.length ? older[0].tag_name : '';
+  }
+
+  function parseCommits(compare) {
+    const commits = (compare && compare.commits) || [];
+    const titles = commits.map((c) => ((c.commit && c.commit.message) || '').split('\n')[0].trim())
+      .filter(Boolean).reverse();
+    const total = Math.max(Number(compare && compare.total_commits) || 0, commits.length);
+    return { titles, more: total - commits.length };
+  }
+
+  function changesText(since, latest, changes) {
+    if (!changes) {
+      return '';
+    }
+    const head = since ? `Changes from ${since} to ${latest}:` : `Changes in ${latest}:`;
+    const lines = changes.titles.map((t) => `• ${t}`);
+    if (changes.more > 0) {
+      lines.push(`…and ${changes.more} more`);
+    }
+    return [head, ...(lines.length ? lines : ['(none)'])].join('\n');
+  }
+
 
   function parseUpdate(text) {
     const out = { status: 'none', detail: '', bytes: 0, firmware: '', log: [] };
@@ -200,7 +287,7 @@
 
   exports.FlipfullModel = {
     parseIni, parseState, parseRemovable, removableGroups, appOn, appStatus, parseSet, sections,
-    statusText, infoText,
-    installedVersion, compareVersions, pickUpdate, parseUpdate,
+    statusText, searchKeys, search, migrate, dependencies, warnings,
+    installedVersion, compareVersions, pickUpdate, parseUpdate, changesSince, parseCommits, changesText,
   };
 }(globalThis));

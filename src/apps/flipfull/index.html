@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#26242e">
     <title>Flipfull</title>
     <link rel="stylesheet" href="style.css">
     <script defer src="js/model.js"></script>
@@ -13,7 +13,11 @@
     <script defer src="http://127.0.0.1/flipfull/bridge.js"></script>
 </head>
 <body data-view="loading">
-<header id="bar"><span id="bar-title"></span><span id="bar-count"></span></header>
+<header id="bar">
+    <span id="bar-title"></span>
+    <span id="bar-shortcut" hidden><kbd>0</kbd> <span id="shortcut-label"></span></span>
+    <span id="bar-count"></span>
+</header>
 <main>
     <section id="loading"><p class="text">Loading…</p></section>
 
@@ -26,6 +30,13 @@
     <section id="list">
         <p class="notice" id="notice"></p>
         <div id="features"></div>
+    </section>
+
+    <section id="detail" class="detail">
+        <b id="detail-title"></b>
+        <p id="detail-state"></p>
+        <p class="warning" id="detail-warning"></p>
+        <p id="detail-about"></p>
     </section>
 
     <section id="menu">
