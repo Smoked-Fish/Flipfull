@@ -1,4 +1,4 @@
-﻿"""
+"""
 ## Title                what the edits under it do, shown by `flip4.py show` and in errors
 in js/foo.js            the file that the edits below change (a glob, or several, comma separated)
 

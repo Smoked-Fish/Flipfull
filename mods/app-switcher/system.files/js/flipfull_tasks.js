@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 // app switcher, a keypad rework of the task manager in the KaiOS 2.5.4 8110 system app
 // (github.com/dotrihoang2012/KaiOS-2.5.4-in-nokia-8110-4G, MIT)

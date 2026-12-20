@@ -1,4 +1,4 @@
-﻿# Mods
+# Mods
 
 Every Flipfull feature is a mod: one folder here with everything it needs, unless it is a remote service. The build
 (`python flip4.py build`) reads them all compiles all the changes for the phone, where they can be toggled on or off by
@@ -75,10 +75,10 @@ the launcher overlay, one with `prefs.js` sets prefs, and so on.
 
 ## How changes to stock apps work
 
-For each stock app any mod changes, the build makes one copy (an overlay) with every mod's changes, 
-and the phone mounts it over the stock app while any of those mods is on. 
-So a change is in the app whether its mod is on or not, and checks at run time: `{{on}}` in a patch becomes 
-`!!(window.FlipfullFeatures&&FlipfullFeatures["<mod>"])`, true while the mod is on. Flipfull writes 
+For each stock app any mod changes, the build makes one copy (an overlay) with every mod's changes,
+and the phone mounts it over the stock app while any of those mods is on.
+So a change is in the app whether its mod is on or not, and checks at run time: `{{on}}` in a patch becomes
+`!!(window.FlipfullFeatures&&FlipfullFeatures["<mod>"])`, true while the mod is on. Flipfull writes
 `window.FlipfullFeatures` on the phone, and the overlay's pages load it before their own scripts.
 
 Patches are made in order: `_common`'s first, then the mods in `sections.txt` order. A patch only
@@ -92,12 +92,12 @@ says what the edits under it do (`flip4.py show` and build errors use it). Lines
 `#` are comments.
 
       in dist/app.bundle.js
-      
+
       ## Tick every second instead of every minute
       after:  this.timer=setTimeout(function(){e.start()},
       before: 1e3*(60-t.getSeconds()))
       insert: {{on}}?1020-t.getMilliseconds():
-      
+
       ## Keep the seconds in the clock's state
       replace: m2:d[1],ampm:c})
       with:    m2:d[1],ampm:c,flipfullSeconds:("0"+e.getSeconds()).slice(-2)})

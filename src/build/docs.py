@@ -1,4 +1,4 @@
-﻿import sys
+import sys
 
 from . import mods
 from .edits import BuildError

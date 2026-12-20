@@ -1,4 +1,4 @@
-﻿# The mods, in the order the Flipfull app lists them, under their sections.
+# The mods, in the order the Flipfull app lists them, under their sections.
 # Every folder in mods/ is listed here once, except _common.
 
 Privacy and Updates

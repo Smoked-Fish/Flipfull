@@ -1,4 +1,4 @@
-﻿#entry
+#entry
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib/common.sh"
 . "$HERE/needs/app.sh"
