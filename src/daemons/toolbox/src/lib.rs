@@ -49,7 +49,7 @@ const SCRIPTS: [Allowed; 3] = [
     Allowed {
         name: "self-update",
         file: "self-update.sh",
-        verbs: &["stage-file", "install", "installed"],
+        verbs: &["stage-file", "self-update", "installed"],
         chars: |c| c.is_ascii_alphanumeric() || b"._~:/?#@!$&+,;=%-".contains(&c),
     },
 ];

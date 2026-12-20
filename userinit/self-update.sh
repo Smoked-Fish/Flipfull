@@ -8,7 +8,7 @@ INSTALLED=/data/local/webapps/installed
 
 verb=$1
 app=$2
-[ $# -ge 2 ] || die "usage: self-update installed|stage-file|install NAME ..."
+[ $# -ge 2 ] || die "usage: self-update installed|stage-file|self-update NAME [ZIP]"
 shift 2
 store_name_ok "$app" || die "not an app's name: $app"
 case $app in
@@ -48,9 +48,8 @@ case $verb in
         [ $# -eq 1 ] || die "usage: self-update stage-file NAME ZIP"
         mkdir -p "${STORE_DIR%/*}" && chmod 0700 "${STORE_DIR%/*}" || die "can't write ${STORE_DIR%/*}"
         store_stage_file "$1" ;;
-    install)
-        [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: self-update install NAME ORIGIN [SOURCE]"
-        [ "$1" = "$app" ] || die "$app may only install itself, not $1"
+    self-update)
+        [ $# -eq 0 ] || die "usage: self-update self-update NAME"
         [ -f "$STORE_DIR/app.zip" ] || die "nothing staged to install"
         m=$STORE_DIR/manifest.webmanifest
         grep -q '\\u' "$m" && die "the zip's manifest has \\u escapes; Flipfull can't check which app it is"
@@ -75,5 +74,5 @@ case $verb in
             *) die "the phone installed it under another name than $app" ;;
         esac ;;
     *)
-        die "self-update may only installed, stage-file and install" ;;
+        die "allowed commands: installed, stage-file, self-update" ;;
 esac
