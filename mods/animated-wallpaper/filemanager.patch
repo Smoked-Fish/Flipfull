@@ -1,0 +1,7 @@
+in dist/0.bundle.js
+
+## In the wallpaper picker, allow WebP
+after:  key:"checkFileSupport",value:function(){
+insert:
+    if({{on}}&&b.a.pickActivityMode&&b.a.activityObj?.source?.data?.appname==="setting"&&
+    /\.(webp|gif|mp4)$/i.test(this.props.path))return!0;

@@ -1,0 +1,31 @@
+in js/panels/display/panel.js
+
+## Gallery only lists pictures. Offer Video and File Manager for MP4 and unindexed files.
+diff:
+-            type: ['wallpaper', 'image/*'],
++            type: {{on}} ? ['wallpaper', 'image/*', 'video/mp4', 'file/path'] :
++              ['wallpaper', 'image/*'],
+             appname: 'setting'
+
+## Video and File Manager return {type, blob} without a filename.
+diff:
+-          if (result.filename.indexOf(Constants.SHARD_ORIGIN) >= 0) {
++          if (!result) {
++            return;
++          }
++          if (result.filename && result.filename.startsWith(Constants.SHARD_ORIGIN + '/')) {
+             SettingsDBCache.saveSettings({
+               'wallpaper.image': result.filename
+             });
+             ToastHelper.changeSaved();
+-          } else {
++          } else if (result.blob) {
+             WallpaperProcessor.setWallpaperByBlob(
+               result.blob,
+
+## File Manager can also return files the wallpaper processor cannot decode.
+diff:
+                 DebugHelper.debug(`Save error${JSON.stringify(err)}`);
++                if ({{on}}) {
++                  ToastHelper.showToast(err === 'image-invalid' ? 'no_provider_download_message' : 'error');
++                }

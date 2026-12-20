@@ -6,6 +6,7 @@
         DM_WALLPAPER_SETTINGS_KEY: 'dm.wallpaper.image',
         imageBlob: null,
         previewURL: null,
+        previewVideo: null,
 
         serviceWorkerMessageHandler(evt) {
             window.keepSWStateInterval && clearInterval(window.keepSWStateInterval);
@@ -23,11 +24,8 @@
                 WallpaperProcessor.getMediaType(this.imageBlob).then(type => {
                     WallpaperProcessor.getWallpaperBlobByBlob(this.imageBlob, blob => {
                         this.initSoftKey();
-                        if ('mp4' === type) {
-                            this.previewVideo(this.imageBlob);
-                        } else {
-                            this.previewImage(blob);
-                        }
+                        const isVideo = type === 'mp4';
+                        this.preview(isVideo ? this.imageBlob : blob, isVideo);
                     }, err => this.displayError(err));
                 });
             });
@@ -45,20 +43,45 @@
             }, this.returnResult.bind(this, false));
         },
 
-        previewImage(blob) {
+        preview(blob, isVideo) {
+            this.clearPreview();
             this.previewURL = URL.createObjectURL(blob);
-            document.querySelector('#frame').style.backgroundImage =
-                `url(${this.previewURL})`;
+            if (isVideo) {
+                const video = document.createElement('video');
+                video.muted = true;
+                video.loop = true;
+                video.autoplay = true;
+                this.previewVideo = video;
+            }
+            this.updatePreview();
         },
 
-        previewVideo(blob) {
-            this.previewURL = URL.createObjectURL(blob);
-            const video = document.createElement('video');
-            video.muted = true;
-            video.loop = true;
-            video.autoplay = true;
-            video.src = this.previewURL;
-            document.querySelector('#frame').appendChild(video);
+        updatePreview(visible = !document.hidden) {
+            if (!this.previewURL) {
+                return;
+            }
+            const frame = document.querySelector('#frame');
+            const video = this.previewVideo;
+            if (!video) {
+                frame.style.backgroundImage = visible ? `url(${this.previewURL})` : '';
+            } else if (visible) {
+                video.src = this.previewURL;
+                frame.appendChild(video);
+            } else {
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+                video.remove();
+            }
+        },
+
+        clearPreview() {
+            if (this.previewURL) {
+                this.updatePreview(false);
+                URL.revokeObjectURL(this.previewURL);
+                this.previewURL = null;
+                this.previewVideo = null;
+            }
         },
 
         showToaster(l10nId) {
@@ -98,7 +121,7 @@
 
         returnResult(isError, result) {
             clearInterval(window.keepSWStateInterval);
-            this.previewURL && URL.revokeObjectURL(this.previewURL);
+            this.clearPreview();
             navigator.serviceWorker.controller.postMessage({
                 isError,
                 activityResult: result
@@ -114,4 +137,5 @@
     };
 
     exports.Share = Share;
+    document.addEventListener('visibilitychange', () => Share.updatePreview());
 }(window);

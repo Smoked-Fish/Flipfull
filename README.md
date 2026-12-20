@@ -65,7 +65,7 @@ start-up animation shows. This is the manual keycombo to disable Flipfull, the n
 | **Home Screen Shortcuts** | Settings > Personalization > Home Screen Settings > Shortcuts picks an app for each arrow key, and an app or Voicemail for holding 0-9 in the dialer. Voicemail starts on 1. |
 | **Side Menu Options** | Settings > Personalization > Home Screen Settings > Side Menu: turn the side menu off, hide it until Left opens it, and pick up to 8 apps for it. Places 1-5 start as the stock side menu's apps. Off or hidden, the clock and carrier name are centered. |
 | **No App Folders** | Games and utilities are listed with the other apps instead of in two folders. Turn it off to get the folders back. |
-| **Animated Wallpapers** | Enables MP4, GIF and WebP wallpapers. I haven't fully tested MP4 and WebP, if you run into any issues just contact me. |
+| **Animated Wallpapers** | In Settings > Display > Wallpaper, choose Gallery for GIFs, Video for MP4s or File Manager for WebP. Animations stop when hidden. |
 | **Seconds on the Clock** | The home screen clock shows the seconds next to the minutes. just below the AM/PM. |
 | **Carrier Name: Metro** | Rename 'Metro by T-Mobile' to just Metro on the homescreen. |
 
