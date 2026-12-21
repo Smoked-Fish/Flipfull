@@ -123,7 +123,7 @@ start-up animation shows. This is the manual keycombo to disable Flipfull, the n
 | Feature | About |
 |---|---|
 | **App Switcher** | Press the Favorite contacts button to switch apps, or hold it to go home without exiting the app. This replaces the favorites button functionality. Settings > Personalization > Home Screen Settings > App Switcher has more customization options. |
-| **Network SIM Setails** | Settings shows the preferred network type (5G, LTE, 3G) in the SIM's details |
+| **Network SIM Details** | Settings shows the preferred network type (5G, LTE, 3G) in the SIM's details |
 | **No Battery Full Notification** | The phone no longer posts a Battery Full notification when it finishes charging. Mostly just because I found it annoying. |
 | **Custom Google Client** | Google blocks KaiOS's own sign-in, my workaround for now is to add a custom client: see Options > Google sign-in client. Accounts added with it stop syncing if you turn this off. |
 
