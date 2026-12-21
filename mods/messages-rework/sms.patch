@@ -1,3 +1,6 @@
+# Styles and scripts live in sms.files/flipfull/.
+# Settings appear at the top of Messages > Options > Settings.
+
 ## Load it in each of the app's pages
 in index.html, index_open.html
 diff:
@@ -12,10 +15,120 @@ diff:
 +    <script src="flipfull/messages.js"></script>
 
 in index.html
+after: <script src="flipfull/messages.js"></script>
+insert: <script src="flipfull/reading.js"></script>
 
-## A message shows only its time, the date is in the header above it
+## A message shows only its time; the date is in the header above it
+in index.html, index_bubble.html
 replace: <time data-time-update="true" data-time="${timestamp}"></time>
 with:    <time data-time-update="true" data-time-only="true" data-time="${timestamp}"></time>
+
+## All three windows initialize the settings session, even without the inbox
+in utils/js/startup.js
+diff:
+-    'http://shared.localhost/js/helper/date_time/date_time_helper.js',
+     'http://shared.localhost/js/utils/common/template.js',
+
+in service/js/session_manager.js
+diff:
+         SettingsObserver.init();
++        LazyLoader.load('http://shared.localhost/js/helper/date_time/date_time_helper.js');
+         AppsManager.init();
+
+## Wait for a Boolean and coalesce the stock foreground refresh with clock changes
+in utils/js/time_headers.js
+diff:
+       } else if (element.dataset.timeOnly === 'true') {
++        if (typeof window.api.hour12 !== 'boolean') { return; }
+         newElement = TimeUtils.getFormattedHour();
+diff:
+-        this.updateAll();
++        this.updateAll('header[data-time-update]');
++        FlipfullMessages.refreshTimes();
+         this.startScheduler();
+
+## Format at insertion, after any asynchronous MMS parsing
+in conversation/js/thread_ui.js
+diff:
+-      TimeHeaders.update(messageDOM.querySelector('time'));
+-
+       messageDOM.querySelector('.deliver-mark').classList
+diff:
++        TimeHeaders.update(messageDOM.querySelector('time'));
+         this.insertTimestampedNodeToContainer(messageDOM, messageContainer);
+
+in notification/js/notification.js
+remove: TimeHeaders.update(s.querySelector("time")),
+before: this.insertTimestampedNodeToContainer(e,t),s||this.scrollViewToBottom()
+insert: TimeHeaders.update(e.querySelector("time")),
+after: "HEADER"===e.tagName&&TimeHeaders.update(e)})
+insert: ,FlipfullMessages.groupRows(s)
+
+## Page inside the focused text before letting the navigation map change rows
+in route/js/navigation_map.js
+diff:
+-      return (this.inMessageElement(event.key));
++      return this.inMessageElement(event.key, event);
+     },
+
+-    inMessageElement: function(key) {
++    inMessageElement: function(key, event) {
++      if (window.FlipfullReader && FlipfullReader.handles(document.activeElement, key)) {
++        if (!FlipfullReader.step(document.activeElement, key)) { return false; }
++        if (event) { event.preventDefault(); }
++        return true;
++      }
+       const MIN_HEIGHT_PORTRAIT = 200;
+diff:
+     scrollToElement: function(element, evt) {
++      if (window.FlipfullReader && FlipfullReader.handles(element, evt.key)) {
++        FlipfullReader.enter(element, evt.key);
++        return;
++      }
+       const SUB_HEADER_HEIGHT = 24;
+
+## Native focus must not scroll the tall row back to its other edge
+diff:
+       if (toFocus) {
+-        toFocus.focus();
++        if (window.FlipfullReader && FlipfullReader.reading() === toFocus) {
++          toFocus.focus({ preventScroll: true });
++        } else {
++          toFocus.focus();
++        }
+       }
+
+in route/js/navigation_handler.js
+replace: t.focus(),n.preventDefault()
+with: (window.FlipfullReader&&FlipfullReader.handles(t,n.key)?t.focus({preventScroll:true}):t.focus()),n.preventDefault()
+
+## Keep incoming messages and delivery updates from taking the reader to the composer
+in conversation/js/thread_ui.js
+diff:
++      const keepPlace = window.FlipfullReader && FlipfullReader.awayFromEnd();
+       this._onMessage(message);
++      if (keepPlace) { return; }
+       if (!ConversationEdit.isInEditMode()) {
+diff:
++        const keepPlace = !hidden && messageDOM.classList.contains('incoming') &&
++          window.FlipfullReader && FlipfullReader.awayFromEnd();
+         const messageContainer = this.getMessageContainer(timestamp, hidden);
+diff:
+-        if (!hidden && !ConversationEdit.isInEditMode()) {
++        if (!hidden && !keepPlace && !ConversationEdit.isInEditMode()) {
+           this.scrollViewToBottom();
+diff:
+     scrollViewToBottom: function() {
++      if (window.FlipfullReader && FlipfullReader.reading()) { return; }
+       if (this.container.lastElementChild &&
+
+## Group newly revealed rows before stock measures the height of a prepend
+diff:
+           TimeHeaders.update(element);
+         }
+       });
++      FlipfullMessages.groupRows(elements);
+     },
 
 in utils/js/time_utils.js
 

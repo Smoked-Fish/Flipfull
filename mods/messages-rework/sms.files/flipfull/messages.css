@@ -242,7 +242,7 @@ html.ff .time-header-flag {
 }
 
 html.ff #threads-container[data-type="list"] ul,
-html.ff #threads-container>div,
+html.ff #threads-container > div,
 html.ff #threads-container[data-type="list"] {
   background: var(--ff-bg);
 }
@@ -255,7 +255,7 @@ html.ff [data-type="list"] li.threadlist-item {
 }
 
 html.ff [data-type="list"] .threadlist-item a,
-html.ff [data-type="list"] .threadlist-item>a {
+html.ff [data-type="list"] .threadlist-item > a {
   display: block;
   height: auto;
   padding: var(--ff-pad-y) 8px var(--ff-pad-y) 10px;
@@ -320,6 +320,10 @@ html.ff [data-type="list"] li p.summary:nth-of-type(3) {
   text-align: right;
 }
 
+html.ff:not(.ff-clock-ready) #cache-list time {
+  visibility: hidden;
+}
+
 html.ff [data-type="list"] li p.summary time {
   font-size: inherit;
   text-transform: none;
@@ -339,11 +343,11 @@ html.ff li.threadlist-item.list-subject .mms-icon {
   color: var(--ff-dim);
 }
 
-html.ff [data-type="list"] li>a>aside.icon {
+html.ff [data-type="list"] li > a > aside.icon {
   display: none;
 }
 
-html.ff [data-type="list"] .unread>a>aside.icon-unread {
+html.ff [data-type="list"] .unread > a > aside.icon-unread {
   display: block;
   position: absolute;
   left: 0;
@@ -375,7 +379,7 @@ html.ff [data-type="list"] .unread p.summary:nth-of-type(3) time {
 }
 
 /* drafts */
-html.ff [data-type="list"] .draft>a>aside.icon-draft {
+html.ff [data-type="list"] .draft > a > aside.icon-draft {
   display: block;
   position: absolute;
   left: 2px;
@@ -390,7 +394,7 @@ html.ff [data-type="list"] .draft .icon-draft:not(aside) {
   display: none;
 }
 
-html.ff[data-theme="dark"] [data-type="list"] .draft>a>aside.icon-draft {
+html.ff[data-theme="dark"] [data-type="list"] .draft > a > aside.icon-draft {
   filter: invert(1);
 }
 
@@ -415,16 +419,16 @@ html.ff [data-type="list"] li.focus a {
   color: var(--ff-accent-fg) !important;
 }
 
-html.ff [data-type="list"] .unread.focus>a>aside.icon-unread {
+html.ff [data-type="list"] .unread.focus > a > aside.icon-unread {
   background: var(--ff-accent-fg);
 }
 
-html.ff[data-theme="dark"] [data-type="list"] .draft.focus>a>aside.icon-draft {
+html.ff[data-theme="dark"] [data-type="list"] .draft.focus > a > aside.icon-draft {
   filter: none;
   background-position: 0 0;
 }
 
-html.ff[data-theme="light"] [data-type="list"] .draft.focus>a>aside.icon-draft {
+html.ff[data-theme="light"] [data-type="list"] .draft.focus > a > aside.icon-draft {
   background-position: 0 -8px;
 }
 
@@ -434,12 +438,12 @@ html.ff .use-group-message {
   color: var(--ff-dim);
 }
 
-html.ff #no-result-message>h2 {
+html.ff #no-result-message > h2 {
   color: var(--ff-fg);
   font-size: calc(var(--ff-fs) + 3px);
 }
 
-html.ff[data-theme="dark"] #no-result-message>div {
+html.ff[data-theme="dark"] #no-result-message > div {
   filter: invert(.85);
 }
 
@@ -448,12 +452,12 @@ html.ff .edit .message-listContent {
   margin-left: 3rem;
 }
 
-html.ff .edit [data-type="list"] li>a,
-html.ff .edit [data-type="list"] li>a>aside.icon-unread {
+html.ff .edit [data-type="list"] li > a,
+html.ff .edit [data-type="list"] li > a > aside.icon-unread {
   transform: none;
 }
 
-html.ff .edit [data-type="list"] li>label {
+html.ff .edit [data-type="list"] li > label {
   height: 100%;
 }
 
@@ -461,6 +465,7 @@ html.ff .edit [data-type="list"] li>label {
 html.ff #messages-container {
   background: var(--ff-bg);
   padding-bottom: 2px;
+  overflow-anchor: none;
 }
 
 html.ff .article-list[data-type="list"] .message {
@@ -655,8 +660,8 @@ html.ff .message-details {
   color: var(--ff-faint);
 }
 
-html.ff .message-details>span,
-html.ff .message-details>time {
+html.ff .message-details > span,
+html.ff .message-details > time {
   float: none;
   display: inline;
   margin: 0;
@@ -673,15 +678,16 @@ html.ff .message.outgoing .message-details {
 html.ff .message-details time {
   font-size: inherit;
   text-transform: none;
+  white-space: nowrap;
 }
 
 html.ff .message-sim-information {
   font-size: inherit;
 }
 
-html.ff[data-ts="group"] li.message:not(.ff-end):not(.focus) .message-details,
-html.ff[data-ts="focus"] li.message:not(.focus) .message-details,
-html.ff[data-ts="off"] li.message:not(.focus) .message-details {
+html.ff[data-ts="group"] li.message:not(.ff-end) .message-details > time,
+html.ff[data-ts="focus"] li.message:not(.focus) .message-details > time,
+html.ff[data-ts="off"] li.message .message-details > time {
   display: none;
 }
 
@@ -921,14 +927,14 @@ html.ff .recipient[contenteditable] {
   margin: 2px 4px 2px 0;
 }
 
-html.ff #messages-recipients-list>.recipient[contenteditable=true] {
+html.ff #messages-recipients-list > .recipient[contenteditable=true] {
   height: 2.4rem;
   line-height: 2.4rem;
   background: none;
   color: var(--ff-fg);
 }
 
-html.ff #messages-recipients-list>.recipient.focus {
+html.ff #messages-recipients-list > .recipient.focus {
   color: var(--ff-accent-fg);
   background: var(--ff-accent);
 }
@@ -947,14 +953,14 @@ html.ff #messages-recipient-suggestions li {
   padding: 0 8px;
 }
 
-html.ff .contact-list .suggestion>.name {
+html.ff .contact-list .suggestion > .name {
   line-height: 1.3;
   padding-top: 4px;
   font-size: calc(var(--ff-fs) + 1px);
   color: var(--ff-fg);
 }
 
-html.ff .contact-list .suggestion>.number {
+html.ff .contact-list .suggestion > .number {
   font-size: var(--ff-fs);
   color: var(--ff-dim);
 }
@@ -997,7 +1003,7 @@ html.ff #messaging-settings-container li {
   border-bottom: 1px solid var(--ff-line);
 }
 
-html.ff #messaging-settings-container li>a {
+html.ff #messaging-settings-container li > a {
   display: flex;
   flex-direction: column;
   padding: 4px 8px;
@@ -1006,7 +1012,7 @@ html.ff #messaging-settings-container li>a {
   line-height: 1.25;
 }
 
-html.ff #messaging-settings-container li>a>small {
+html.ff #messaging-settings-container li > a > small {
   height: auto;
   margin: 0;
   padding: 0;
@@ -1018,9 +1024,9 @@ html.ff #messaging-settings-container li.focus {
   background: var(--ff-accent);
 }
 
-html.ff #messaging-settings-container li.focus>a,
-html.ff #messaging-settings-container li.focus>a>small,
-html.ff #messaging-settings-container li.focus>a>select {
+html.ff #messaging-settings-container li.focus > a,
+html.ff #messaging-settings-container li.focus > a > small,
+html.ff #messaging-settings-container li.focus > a > select {
   color: var(--ff-accent-fg);
 }
 
@@ -1039,7 +1045,7 @@ html.ff .settings-select option {
   background: #fff;
 }
 
-html.ff #messaging-settings-container li>a.menu-item>* {
+html.ff #messaging-settings-container li > a.menu-item > * {
   padding-right: 0;
 }
 
@@ -1107,7 +1113,7 @@ html.ff ul li {
 }
 
 /* Flipfull's own settings, todo shared */
-html.ff #messaging-settings-container .ff-settings li>a {
+html.ff #messaging-settings-container .ff-settings li > a {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
@@ -1116,7 +1122,7 @@ html.ff #messaging-settings-container .ff-settings li>a {
   text-align: start;
 }
 
-html.ff #messaging-settings-container .ff-settings li>a>span {
+html.ff #messaging-settings-container .ff-settings li > a > span {
   flex: 0 0 auto;
   margin-right: 8px;
   width: auto;
@@ -1142,7 +1148,7 @@ html.ff #messaging-settings-container .ff-settings li.focus .settings-select {
   color: var(--ff-accent-fg);
 }
 
-html.ff [role="dialog"][data-type="action"]>menu>button {
+html.ff [role="dialog"][data-type="action"] > menu > button {
   height: auto;
   min-height: 3rem;
   padding: 5px 10px;
@@ -1151,19 +1157,19 @@ html.ff [role="dialog"][data-type="action"]>menu>button {
   white-space: normal;
 }
 
-html.ff [role="dialog"][data-type="action"]>h1,
-html.ff [role="dialog"][data-type="action"]>header h1 {
+html.ff [role="dialog"][data-type="action"] > h1,
+html.ff [role="dialog"][data-type="action"] > header h1 {
   font-size: calc(var(--ff-fs) + 1px);
   color: #fff;
 }
 
-html.ff [role="dialog"][data-type="action"].softkey>menu>button.focus {
+html.ff [role="dialog"][data-type="action"].softkey > menu > button.focus {
   background: var(--ff-accent);
   color: var(--ff-accent-fg);
 }
 
-html.ff #messages-recipients-list>.recipient[contenteditable=true].focus,
-html.ff #messages-recipients-list>.recipient[contenteditable=true]:focus {
+html.ff #messages-recipients-list > .recipient[contenteditable=true].focus,
+html.ff #messages-recipients-list > .recipient[contenteditable=true]:focus {
   min-width: 3rem;
   border-radius: 0;
   color: var(--ff-fg);
