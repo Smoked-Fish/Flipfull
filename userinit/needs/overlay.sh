@@ -36,61 +36,40 @@ stock_matches() {
     made_for "$1" "$(stock_sum "$2")"
 }
 
-# Build once for each version todo: this is stupid but ok for now
-overlay_pick() {
-    for _o in "$USERINIT"/overlays/*; do
-        _name=${_o##*/}
-        _variants=
-        for _v in "$_o"/*/; do
-            [ -f "${_v}application.zip" ] && _variants="$_variants${_v%/} "
-        done
-        set -- $_variants
-        if [ $# -eq 0 ]; then
-            rm -f "$_o/application.zip" "$_o/manifest.webmanifest" "$_o/stock.md5"
-            continue
-        fi
-        _pick=
-        if [ -e "$_o/overwrite" ]; then
-            FIRMWARE=${FIRMWARE:-$(getprop persist.gonk.build.number)}
-            [ -f "$_o/$FIRMWARE/application.zip" ] && _pick=$_o/$FIRMWARE
-        elif [ $# -gt 1 ]; then
-            _dst=$(overlay_target "$_name")
-            _sum=
-            if [ -z "$_dst" ] || [ ! -f "$_dst/application.zip" ]; then
-                :
-            elif same_file "$_o" "$_dst"; then
-                _sum=$(stock_sum_seen "$_dst/application.zip")
-            else
-                _sum=$(stock_sum "$_dst/application.zip")
-            fi
-            for _v; do
-                made_for "$_v" "$_sum" && _pick=$_v
-            done
-
-            if [ -z "$_pick" ]; then
-                for _v; do
-                    same_file "$_v/application.zip" "$_o/application.zip" && _pick=$_v
-                done
-            fi
-        fi
-        eval "_pick=\${_pick:-\${$#}}"
-        for _f in application.zip manifest.webmanifest stock.md5; do
-            if [ ! -f "$_pick/$_f" ]; then
-                rm -f "$_o/$_f"
-            elif ! same_file "$_pick/$_f" "$_o/$_f"; then
-                ln -f "$_pick/$_f" "$_o/$_f" || log "error: couldn't link $_pick/$_f"
-            fi
-        done
+# SRC is the build for this phone, overlays/<app>/<firmware>, and DST the app it's mounted over
+overlay_src() {
+    _o=$USERINIT/overlays/$1
+    DST=$(overlay_target "$1")
+    SRC=
+    set -- "$_o"/*/application.zip
+    [ -f "$1" ] || return 1
+    for _v; do
+        SRC=${_v%/*}
+        same_file "$SRC" "$DST" && return 0
     done
+    [ $# -gt 1 ] || return 0
+    if [ -e "$_o/overwrite" ]; then
+        FIRMWARE=${FIRMWARE:-$(getprop persist.gonk.build.number)}
+        [ -f "$_o/$FIRMWARE/application.zip" ] && SRC=$_o/$FIRMWARE
+    elif [ -f "$DST/application.zip" ]; then
+        if same_file "$_o" "$DST"; then
+            _sum=$(stock_sum_seen "$DST/application.zip")
+        else
+            _sum=$(stock_sum "$DST/application.zip")
+        fi
+        for _v; do
+            made_for "${_v%/*}" "$_sum" && SRC=${_v%/*}
+        done
+    fi
+    return 0
 }
 
 overlay_check() {
-    _csrc=$USERINIT/overlays/$1
-    if [ -e "$_csrc/disabled" ]; then
+    if [ -e "$USERINIT/overlays/$1/disabled" ]; then
         HOW="switched off on this phone (overlays/$1/disabled)"
         return 1
     fi
-    if [ ! -f "$_csrc/application.zip" ]; then
+    if ! overlay_src "$1"; then
         HOW="not on the phone"
         return 1
     fi
@@ -99,21 +78,25 @@ overlay_check() {
         return 0
     fi
     # sh's -ef doesn't follow the vroot link
-    _cdst=$(overlay_target "$1")
-    if [ -z "$_cdst" ] || [ ! -d "$_cdst" ]; then
+    if [ -z "$DST" ] || [ ! -d "$DST" ]; then
         HOW="the phone has no $1 app"
         return 1
     fi
-    if same_file "$_csrc" "$_cdst"; then
+    if same_file "$SRC" "$DST"; then
         HOW=mounted
         return 0
     fi
+
+    if same_file "$USERINIT/overlays/$1" "$DST"; then
+        HOW=remount
+        return 0
+    fi
     case $MOUNTS in
-        *" $_cdst "*)
+        *" $DST "*)
             HOW="something else is mounted over the phone's $1 app"
             return 1 ;;
     esac
-    if [ -e "$_csrc/overwrite" ] || stock_matches "$_csrc" "$_cdst/application.zip"; then
+    if [ -e "$USERINIT/overlays/$1/overwrite" ] || stock_matches "$SRC" "$DST/application.zip"; then
         HOW=mount
         return 0
     fi
@@ -132,21 +115,19 @@ overlay_status() {
     case $HOW in
         app) echo now ;;
         mount) overlay_live "$1" && echo "$_shows" || echo later ;;
+        remount) echo later ;;
         *) echo "$_shows" ;;
     esac
 }
 
 overlay_apply() {
     case $1 in
-        post-fs-data)
-            overlay_pick
-            overlay_mount "$2" ;;
+        post-fs-data) overlay_mount "$2" ;;
         ui) overlay_mount "$2" ui ;;
         set)
             overlay_apps "$2"
             overlay_set "$2" ;;
         setup)
-            overlay_pick
             overlay_label
             overlay_apps "$2" "$(changed_in overlays "$3")" ;;
     esac
@@ -155,17 +136,15 @@ overlay_apply() {
 overlay_set() {
     overlays_read
     _want=$(wanted overlay "$1")
-    for _src in "$USERINIT"/overlays/*; do
-        _name=${_src##*/}
-        overlay_live "$_name" && [ -f "$_src/application.zip" ] && ! overlay_is_app "$_name" || continue
-        _dst=$(overlay_target "$_name")
-        [ -n "$_dst" ] || continue
+    for _dir in "$USERINIT"/overlays/*; do
+        _name=${_dir##*/}
+        overlay_live "$_name" && overlay_src "$_name" && ! overlay_is_app "$_name" && [ -n "$DST" ] || continue
         if has_line "$_want" "$_name"; then
-            same_file "$_src" "$_dst" && continue
+            same_file "$SRC" "$DST" && continue
             overlay_check "$_name" && [ "$HOW" = mount ] || continue
-            mount -o bind "$_src" "$_dst" || { echo "error: couldn't mount the $_name overlay"; continue; }
-        elif same_file "$_src" "$_dst"; then
-            umount "$_dst" 2>/dev/null || umount -l "$_dst" || continue
+            mount -o bind "$SRC" "$DST" || { echo "error: couldn't mount the $_name overlay"; continue; }
+        elif same_file "$SRC" "$DST" || same_file "$_dir" "$DST"; then
+            umount "$DST" 2>/dev/null || umount -l "$DST" || continue
         else
             continue
         fi
@@ -178,14 +157,22 @@ overlay_mount() {
     overlays_read
     _planned=$(wanted overlay "$1")
     if [ "$2" = ui ]; then
-        for _src in "$USERINIT"/overlays/*; do
-            _name=${_src##*/}
-            has_line "$_planned" "$_name" && continue
-            _dst=$(overlay_target "$_name")
-            [ -n "$_dst" ] && same_file "$_src" "$_dst" || continue
-            umount "$_dst" && log "overlay $_name: unmounted, the stock app is back"
-        done
+        awk -v dir="${USERINIT#/data}/overlays/" \
+            'index($4, dir) == 1 { print substr($4, length(dir) + 1), $5 }' /proc/self/mountinfo |
+            while read -r _from _dst; do
+                _name=${_from%%/*}
+                has_line "$_planned" "$_name" && overlay_src "$_name" &&
+                    [ "$SRC" = "$USERINIT/overlays/$_from" ] && continue
+                umount "$_dst" && log "overlay $_name: unmounted"
+            done
+        MOUNTS=$(cat /proc/mounts)
     fi
+
+    for _dir in "$USERINIT"/overlays/*; do
+        [ -f "$_dir/application.zip" ] && ! same_file "$_dir" "$(overlay_target "${_dir##*/}")" || continue
+        rm -f "$_dir/application.zip" "$_dir/manifest.webmanifest" "$_dir/stock.md5"
+        rmdir "$_dir" 2>/dev/null
+    done
     has_line "$_planned" system && _planned="system $_planned"
     _todo=
     _now=
@@ -194,14 +181,13 @@ overlay_mount() {
         has_word "$_seen" "$_name" && continue
         _seen="$_seen$_name "
         overlay_check "$_name"
-        _src=$USERINIT/overlays/$_name
         case $HOW in
             mount)
-                _todo="$_todo$_name $_src $(overlay_target "$_name")
+                _todo="$_todo$_name $SRC $DST
 "
-                _now="$_now$_name $(stat -c '%i %s %Y' "$_src/application.zip") " ;;
+                _now="$_now$_name $(stat -c '%i %s %Y' "$SRC/application.zip") " ;;
             mounted)
-                _now="$_now$_name $(stat -c '%i %s %Y' "$_src/application.zip") "
+                _now="$_now$_name $(stat -c '%i %s %Y' "$SRC/application.zip") "
                 log "overlay $_name: already mounted" ;;
             app) log "overlay $_name: not an app the phone came with, installed as an app instead" ;;
             *) log "overlay $_name: $HOW - not mounted" ;;
@@ -226,12 +212,11 @@ overlay_mount() {
 # the overlay dirs take the label of the app they go over
 overlay_label() {
     for _src in "$USERINIT"/overlays/*; do
-        _dst=$(overlay_target "${_src##*/}")
-        [ -f "$_src/application.zip" ] && [ -n "$_dst" ] && [ -d "$_dst" ] || continue
+        overlay_src "${_src##*/}" && [ -n "$DST" ] && [ -d "$DST" ] || continue
         for _f in "$_src" "$_src"/*; do
             if [ -d "$_f" ]; then chmod 0755 "$_f"; else chmod 0644 "$_f"; fi
         done
-        _ctx=$(ls -Zd "$_dst" 2>/dev/null | awk '{ print $1 }')
+        _ctx=$(ls -Zd "$DST" 2>/dev/null | awk '{ print $1 }')
         case $_ctx in u:object_r:*) chcon -R "$_ctx" "$_src" ;; esac
     done
 }
@@ -243,14 +228,14 @@ overlay_apps() {
     _list=
     for _src in "$USERINIT"/overlays/*; do
         _name=${_src##*/}
-        [ -f "$_src/application.zip" ] && [ ! -e "$_src/disabled" ] && overlay_is_app "$_name" || continue
+        overlay_src "$_name" && [ ! -e "$_src/disabled" ] && overlay_is_app "$_name" || continue
         [ -n "$_list" ] || _list=$(apps_cmd list)
         apps_ok "$_list" || return 0
         _installed=0
         has_line "$(installed_names "$_list")" "$_name" && _installed=1
         if has_line "$_want" "$_name"; then
             if [ $_installed = 0 ] || has_line "$2" "$_name"; then
-                install_zip "$_src/application.zip" "$_name"
+                install_zip "$SRC/application.zip" "$_name"
             fi
         elif [ $_installed = 1 ]; then
             app_uninstall "http://$_name.localhost/manifest.webmanifest" "$_name"
