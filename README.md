@@ -111,11 +111,11 @@ start-up animation shows. This is the manual keycombo to disable Flipfull, the n
 | Feature | About |
 |---|---|
 | **Desktop Mode** | In the browser, you can set any site to desktop mode by going to Options > Enter desktop mode. This will show you the desktop version of the site. |
-| **Smoother apps** | The JavaScript memory manager is tuned for 1.6 GB of RAM instead of 256 MB |
 | **WebGL 2** | Websites and apps can use WebGL 2. Gecko's GPU blocklist turns it off on this phone, even though the GPU supports OpenGL ES 3.2. |
 | **Enable Shared Memory** | Apps and websites get SharedArrayBuffer, Atomics and WebAssembly threads, and full-precision timers instead of 1 millisecond ones. If you do not need this, do not enable it. |
 | **WebAssembly Fix** | The Firefox 123 update blocked WebAssembly in apps by default. This adds 'wasm-unsafe-eval' to the CSP so WebAssembly works again. (gecko-b2g issue #66) |
 | **Website Crash Fix** | Lets the browser switch processes for sites that need cross-origin isolation. |
+| **Smoother apps** | Gives JavaScript garbage collection a 10 ms slice budget and a 4 MiB allocation floor. This reduced long frame gaps in my testing. |
 | **Disable Wi-Fi Logging** | cnss_diag is a Wi-Fi log sink, it only drains the battery, nothing uses it. |
 
 ### System

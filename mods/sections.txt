@@ -43,11 +43,11 @@ Start-up and Power-off
 
 Web and Performance
     desktop-mode
-    memory-tuning
     webgl2
     shared-memory
     wasm-unsafe-eval
     opener-policy
+    memory-tuning
     disable-cnss-diag
 
 System
