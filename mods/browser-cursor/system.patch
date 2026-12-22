@@ -1,0 +1,6 @@
+in index.html
+
+## Follow the stock browser's cursor, scrolling, selection and menu state
+diff:
+     <script defer="" src="js/browser_mixin.js"></script>
++    <script defer="" src="js/flipfull_cursor.js"></script>

@@ -43,6 +43,7 @@ Start-up and Power-off
 
 Web and Performance
     desktop-mode
+    browser-cursor
     webgl2
     shared-memory
     wasm-unsafe-eval
