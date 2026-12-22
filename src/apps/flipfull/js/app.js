@@ -82,7 +82,7 @@
     let reinstalling = false;
     let pollTimer = null;
     let changed = false;
-    let savingId = '';
+    const saveQueue = [];
     let sending = null;
 
     function run(...words) {
@@ -124,6 +124,7 @@
 
     function failed(e) {
         if (e.offline) {
+            if (dialogKeys) closeDialog();
             el.offlineWhy.textContent = e.message;
             live = false;
             if (registry.length) {
@@ -221,10 +222,16 @@
         return r;
     }
 
+    function saveStatus(id) {
+        const index = saveQueue.findIndex(change => change.id === id || change.also.includes(id));
+        return index < 0 ? '' : index === 0 ? 'Saving…' : 'Queued';
+    }
+
     function modRow(item) {
         const star = pins.includes(item.id) ? '★' : '';
         const status = item.on ? 'On' : 'Off';
-        if (savingId === item.id) return row(item.title, 'Saving…', 'pending', star);
+        const saving = saveStatus(item.id);
+        if (saving) return row(item.title, saving, 'pending', star);
         if (errors.has(item.id)) return row(item.title, 'Failed', 'failed', star);
         if (item.usable === 'no') return row(item.title, 'Unavailable', '', star);
         if (item.pending) return row(item.title, status + ' · Waiting', 'pending', star);
@@ -350,7 +357,7 @@
             mode === 'Find' ? 'Find  ' + query : mode;
         const offline = !live && !connecting;
         $('bar-shortcut').hidden = !home;
-        $('shortcut-label').textContent = offline ? 'Retry' : 'Settings';
+        $('shortcut-label').textContent = offline ? 'Retry' : 'Pinned';
         el.notice.textContent = home ? '' : offline ? 'Offline · 0 Retry' :
             state.hook === false ? 'Boot hook missing. Mods will not start at boot.' : '';
         if (home) listItems = groups;
@@ -389,7 +396,7 @@
         detail = items.find(i => i.id === id);
         if (!detail) return show('list');
         $('detail-title').textContent = detail.title;
-        $('detail-state').textContent = savingId === id ? 'Saving…' : detail.on ? 'On' : 'Off';
+        $('detail-state').textContent = saveStatus(id) || (detail.on ? 'On' : 'Off');
         $('detail-warning').textContent = [
             !live && (connecting ? 'Connecting…' : 'Offline · 0 Retry'),
             errors.get(id), M.statusText(detail), M.warnings[id],
@@ -407,9 +414,10 @@
         return state.uiRestart === 'light' && !state.appsWaiting;
     }
 
-    const RESTART_UI = "Restart the phone's UI";
+    const RESTART_UI = 'Restart UI';
     const MENU = [
         ['Check for updates', () => checkUpdates()],
+        [RESTART_UI, () => restartUi()],
         ...Object.keys(filters).map(name => [name, () => browse(name)]),
         ['Open last category', () => {
             reopen = !reopen;
@@ -418,8 +426,6 @@
         }],
         ['Preinstalled apps', () => showRemovable()],
         ['Google sign-in client', () => show('google')],
-        [RESTART_UI, () => restartUi()],
-        ['Reboot', () => reboot()],
         ['Boot log', () => showLog()],
         ['About Flipfull', () => show('about')],
         ['Remove Flipfull', () => removeFlipfull()],
@@ -514,9 +520,9 @@
             case 'list': {
                 const item = listItems[focus.list];
                 if (mode === 'home') {
-                    keys = {left: () => browse('Pinned'), center: item && (() => browse('category', item)),
+                    keys = {left: settings, center: item && (() => browse('category', item)),
                         right: () => browse('Find'), back: leave};
-                    softkeys('Pinned', 'Open', 'Find');
+                    softkeys('Settings', 'Open', 'Find');
                     break;
                 }
                 const searching = mode === 'Find';
@@ -531,13 +537,14 @@
                 break;
             }
             case 'detail': {
-                const canToggle = live && !sending && (detail.on || detail.usable !== 'no');
+                const saving = saveStatus(detail.id);
+                const canToggle = live && !saving && (detail.on || detail.usable !== 'no');
                 keys = {
                     left: back, back,
-                    center: canToggle ? () => toggle(detail) : back,
+                    center: canToggle && (() => toggle(detail)),
                     right: () => pin(detail),
                 };
-                softkeys('Back', canToggle ? (detail.on ? 'Turn off' : 'Turn on') : 'Return',
+                softkeys('Back', canToggle ? (detail.on ? 'Turn off' : 'Turn on') : saving,
                     pins.includes(detail.id) ? 'Unpin' : 'Pin');
                 break;
             }
@@ -592,36 +599,61 @@
     }
 
     function toggle(item) {
-        if (!live || sending) {
-            toast(live ? 'Still saving…' : 'Offline. Press 0 to retry.');
-            return;
-        }
+        if (!live) return toast(connecting ? 'Connecting…' : 'Offline. Press 0 to retry.');
+        if (saveStatus(item.id)) return;
         const on = !item.on;
-        const also = M.dependencies(items, item, on);
+        const pending = new Map();
+        for (const change of saveQueue) {
+            pending.set(change.id, change.on);
+            for (const id of change.also) pending.set(id, change.on);
+        }
+        const planned = items.map(mod => pending.has(mod.id) ? {...mod, on: pending.get(mod.id)} : mod);
+        const also = M.dependencies(planned, item, on);
         const blocked = [item, ...also].find(i => i.usable === 'no');
         if (on && blocked) return message(M.statusText(blocked), blocked.title);
         const action = on ? 'Turn on' : 'Turn off';
         const prompts = [!on && item['ask-off'], on && M.warnings[item.id],
             also.length && ('This will also ' + action.toLowerCase() + ' ' +
                 also.map(i => i.title).join(', ') + '.')].filter(Boolean);
-        const go = () => setFeature(item.id, on);
+        const go = () => setFeature(item.id, on, also.map(i => i.id));
         if (prompts.length) ask([action + ' ' + item.title + '?', ...prompts].join('\n\n'), action, go);
         else go();
     }
 
-    function setFeature(id, on) {
-        if (!live || sending) return;
+    function setFeature(id, on, also = []) {
+        if (!live || saveStatus(id)) return;
         errors.delete(id);
-        savingId = id;
-        sending = saveFeature(id, on).catch(e => {
-            errors.set(id, e.message);
-            failed(e);
-        }).finally(() => {
-            savingId = '';
-            sending = null;
-            render();
-        });
+        saveQueue.push({id, on, also});
+        if (!sending) sending = drainSaves().finally(() => { sending = null; });
         render();
+    }
+
+    async function drainSaves() {
+        while (saveQueue.length) {
+            const change = saveQueue[0];
+            try {
+                await saveFeature(change);
+            } catch (e) {
+                errors.set(change.id, e.message);
+                if (e.offline) {
+                    for (const queued of saveQueue.slice(1)) {
+                        errors.set(queued.id, 'Offline. Change not saved. Try again.');
+                    }
+                    saveQueue.length = 0;
+                    failed(e);
+                    break;
+                }
+                if (dialogKeys) toast('Change failed. See Details.', true);
+                else message(e.message, itemTitle(change.id));
+            }
+            saveQueue.shift();
+            render();
+        }
+    }
+
+    function itemTitle(id) {
+        const mod = registry.find(f => f.id === id);
+        return mod ? mod.title : id;
     }
 
     function watchSet() {
@@ -661,8 +693,13 @@
         };
     }
 
-    async function saveFeature(id, on) {
+    async function saveFeature({id, on, also}) {
         for (let attempt = 0; ; attempt++) {
+            const current = M.sections(registry, state).flatMap(group => group.items);
+            const target = current.find(i => i.id === id);
+            if (!target || M.dependencies(current, target, on).some(i => !also.includes(i.id))) {
+                throw new Error('Dependencies changed. Try again from Details.');
+            }
             const stopWatch = watchSet();
             let out;
             try {
@@ -672,12 +709,12 @@
                 // A dropped reply can still mean the phone accepted the change.
                 stopWatch();
                 await refresh();
-                const current = state.features[id];
-                if (current && current.on === on) {
+                const refreshed = state.features[id];
+                if (refreshed && refreshed.on === on) {
                     changed = true;
                     return;
                 }
-                if (!current || attempt >= RESENDS) throw e;
+                if (!refreshed || attempt >= RESENDS) throw e;
                 continue;
             } finally {
                 stopWatch();
@@ -689,18 +726,14 @@
                 result.errors.push('Change not saved.');
             }
             changed = true;
-            if (result.errors.length) {
-                const reason = result.errors.join('\n');
-                errors.set(id, reason);
-                if (dialogKeys) toast('Change failed. See Info.', true);
-                else message(reason);
+            if (result.errors.length) throw new Error(result.errors.join('\n'));
+            if (result.also.length) {
+                for (const change of result.also) errors.delete(change.id);
+                toast(result.also.map(change =>
+                    itemTitle(change.id) + (change.on ? ' also turned on' : ' also turned off')).join('\n'));
             }
             return;
         }
-    }
-
-    function reboot() {
-        ask('Reboot the phone now?', 'Reboot', () => work('Rebooting…', () => run('reboot')));
     }
 
     function leave() {
@@ -713,14 +746,8 @@
                 window.close();
             }
         };
-        if (sending) {
-            const id = savingId;
-            work('Saving…', () => {
-                if (!errors.has(id)) close();
-            });
-        } else {
-            close();
-        }
+        if (sending) work('Saving…', close);
+        else close();
     }
 
     function restartUi() {
@@ -924,8 +951,10 @@
         lastKeyTime = e.timeStamp;
         if (!dialogKeys && (view === 'list' || view === 'detail') && /^[0-9#]$/.test(e.key)) {
             e.preventDefault();
-            if (e.key === '0') settings();
-            else if (view === 'detail') {
+            if (e.key === '0') {
+                if (live || connecting) browse('Pinned');
+                else start();
+            } else if (view === 'detail') {
                 if (e.key === '#') pin(detail);
             } else if (e.key === '#' && mode !== 'home') pin(listItems[focus.list]);
             else if (mode === 'home') {
