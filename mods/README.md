@@ -164,8 +164,10 @@ expected. Raise `build.edits.PatchError` for the same.
 `post-fs-data.sh` and `boot-completed.sh` are sourced by `userinit/needs/step.sh` with
 `userinit/lib/common.sh` loaded, so they can use its helpers: `log`, `bind_over SRC DST...`
 (bind-mounts a file over phone files, undone when the mod is turned off), `edit_file FILE SED`
-(a sed-edited copy mounted over FILE), `stop_service NAME`, `$USERINIT`, `$STATE` and more. On the
-phone they are `userinit/steps/<stage>/<mod>.sh`, and their files are in `$USERINIT/etc/<mod>/`.
+(a sed-edited copy mounted over FILE), `edit_api_config SED` (the same for the web server's
+config.toml and the stock one it is copied from), `stop_service NAME`, `$USERINIT`, `$STATE` and
+more. On the phone they are `userinit/steps/<stage>/<mod>.sh`, and their files are in
+`$USERINIT/etc/<mod>/`.
 
 `prefs.js` is a list of `user_pref("name", value);` lines. Flipfull keeps them in a managed block
 of the Gecko profile's user.js. `blocked.hosts` lines are added to the phone's /etc/hosts.

@@ -96,6 +96,12 @@ edit_file() {
     fi
 }
 
+edit_api_config() {
+    for _toml in "$API_DAEMON/config.toml" /system/kaios/config.toml; do
+        edit_file "$_toml" "$1"
+    done
+}
+
 stop_service() {
     _was=$(getprop "init.svc.$1")
     [ -n "$_was" ] && step_did stop "$1"
